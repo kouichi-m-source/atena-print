@@ -1,6 +1,5 @@
 # アテナプリント
 
-<img src="assets/icon.png" width="96" align="right" alt="icon">
 
 Windows向けの宛名印刷ソフトです。
 
