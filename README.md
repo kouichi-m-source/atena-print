@@ -1,5 +1,7 @@
 # アテナプリント
 
+<img src="assets/icon.png" width="96" align="right" alt="icon">
+
 Windows向けの宛名印刷ソフトです。
 
 Excel形式の「受注業務連絡票」を読み込み、宛名情報を確認・編集したうえで、宛名ラベルや封筒用の印刷データを作成できます。
