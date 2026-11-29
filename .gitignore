@@ -1,0 +1,31 @@
+# ===== 実データ(個人情報)は絶対にコミットしない =====
+# 宛名データ(氏名・住所)を入れるExcel/Word/CSV/PDFなど
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.docx
+*.doc
+*.pdf
+
+# 設定・プリセット(差出人の住所などが入ることがある)
+# 旧版ではアプリと同じフォルダにも保存される
+atena_seal_settings.json
+
+# ===== ダミーのサンプルだけは公開してよい =====
+# 公開するサンプルは、必ず「sample-」で始まる名前にし、架空の氏名・住所だけを入れる
+!sample-*.xlsx
+!sample-*.csv
+
+# ===== ビルド生成物・一時ファイル =====
+build/
+dist/
+*.spec
+__pycache__/
+*.py[cod]
+*.log
+.venv/
+venv/
+.env
+.DS_Store
+Thumbs.db
