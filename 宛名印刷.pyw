@@ -8,7 +8,7 @@
 ドラッグ&ドロップして追加することもできます。
 
 左側の一覧で氏名・住所の抽出結果を確認・その場で修正してから、
-下の緑色のボタンで宛名のファイル(WordまたはPDF)を作成します。
+下の青いボタンで宛名のファイル(WordまたはPDF)を作成します。
 出力様式(Word / PDF)は「用紙設定...」の「レイアウト種別」の右隣で切り替えられます。
 
 ■ 「使い方」の画像
@@ -122,7 +122,7 @@ USAGE_TEXT = """\
 　　　ダブルクリックし修正します。
 
 ③印刷
-　　・出力ファイルの保存先を設定し緑色の「宛名印刷」ボタンを押す
+　　・出力ファイルの保存先を設定し青い「宛名印刷」ボタンを押す
 　　　と、ファイル(WordまたはPDF。用紙設定の「出力様式」で選べます)が
 　　　作成されて自動で開きます。
 
@@ -1721,14 +1721,105 @@ def get_unique_output_path(path):
 
 
 # ==================================================================
+# 画面の配色(UI案1「デジタル庁ブルー」)
+# ==================================================================
+UI_BLUE = "#3460FB"        # 主役の青(宛名印刷ボタン・タイトルバー)
+UI_BLUE_DARK = "#2B50D6"   # 青の縁・押下
+UI_BLUE_TEXT = "#2F57E0"   # 白地のボタンの線と文字
+UI_BLUE_PALE = "#E8F1FE"   # 選択行・ボタンのホバー
+UI_WHITE = "#FFFFFF"
+UI_TEXT = "#1A1A1A"
+UI_SUB = "#4D4D4D"
+UI_LINE = "#8D8D8D"
+UI_LINE_LIGHT = "#CCCCCC"
+UI_GRAY_BG = "#F2F2F2"
+UI_ERROR_BG = "#FDEEEE"
+
+
+def apply_ui_style(root):
+    """画面全体の配色(白地+淡い青)を ttk と tk の既定値に設定する。
+    標準の vista テーマは色の指定を受け付けないため、clam テーマを土台にする。"""
+    style = ttk.Style()
+    try:
+        style.theme_use("clam")
+    except Exception:
+        return
+    family = "Yu Gothic UI"
+    root.configure(background=UI_WHITE)
+    root.option_add("*Toplevel.background", UI_WHITE)
+    style.configure(".", background=UI_WHITE, foreground=UI_TEXT, font=(family, 10),
+                    bordercolor=UI_LINE, lightcolor=UI_WHITE, darkcolor=UI_WHITE,
+                    troughcolor=UI_GRAY_BG, focuscolor=UI_BLUE)
+    style.configure("TFrame", background=UI_WHITE)
+    style.configure("TLabel", background=UI_WHITE, foreground=UI_TEXT)
+    style.configure("TLabelframe", background=UI_WHITE, bordercolor=UI_LINE_LIGHT)
+    style.configure("TLabelframe.Label", background=UI_WHITE, foreground=UI_SUB)
+    style.configure("TButton", background=UI_WHITE, foreground=UI_BLUE_TEXT,
+                    bordercolor=UI_BLUE_TEXT, borderwidth=2, relief="flat",
+                    padding=(14, 6), font=(family, 10, "bold"), focusthickness=1)
+    style.map("TButton",
+              background=[("pressed", "#D6E4FD"), ("active", UI_BLUE_PALE)],
+              foreground=[("disabled", "#8D8D8D")],
+              bordercolor=[("disabled", UI_LINE_LIGHT)])
+    style.configure("Treeview", background=UI_WHITE, fieldbackground=UI_WHITE,
+                    foreground=UI_TEXT, rowheight=28, borderwidth=0, font=(family, 10))
+    style.map("Treeview",
+              background=[("selected", UI_BLUE_PALE)],
+              foreground=[("selected", UI_TEXT)])
+    style.configure("Treeview.Heading", background=UI_GRAY_BG, foreground=UI_TEXT,
+                    relief="flat", borderwidth=1, bordercolor=UI_LINE_LIGHT,
+                    padding=(6, 6), font=(family, 10, "bold"))
+    style.map("Treeview.Heading", background=[("active", "#E6E6E6")])
+    style.configure("TEntry", fieldbackground=UI_WHITE, bordercolor=UI_LINE, padding=4)
+    style.configure("TCombobox", fieldbackground=UI_WHITE, background=UI_WHITE,
+                    bordercolor=UI_LINE, arrowcolor=UI_BLUE_TEXT, padding=4)
+    style.map("TCombobox", fieldbackground=[("readonly", UI_WHITE)],
+              selectbackground=[("readonly", UI_WHITE)],
+              selectforeground=[("readonly", UI_TEXT)])
+    style.configure("TScrollbar", background="#D9D9D9", troughcolor=UI_GRAY_BG,
+                    bordercolor=UI_GRAY_BG, arrowcolor=UI_SUB)
+    style.map("TScrollbar", background=[("active", "#BFBFBF")])
+
+
+def apply_title_bar_color(root):
+    """Windows 11 のタイトルバーを主役の青にして、アプリ名と×を白にする。
+    (標準のタイトルバーの色は Tk からは変えられないため、DWM の設定を使う。
+    Windows 10 以前では非対応なので、何もしない=従来の白いバーのまま)"""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        if sys.getwindowsversion().build < 22000:
+            return
+        root.update_idletasks()
+        hwnd = ctypes.windll.user32.GetParent(root.winfo_id())
+        dwm = ctypes.windll.dwmapi
+
+        def set_attr(attr, value):
+            v = ctypes.c_int(value)
+            dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(v), ctypes.sizeof(v))
+
+        blue_bgr = 0xFB6034  # #3460FB を BBGGRR の順にしたもの
+        set_attr(20, 1)           # 白い文字・ボタンになるよう、濃い色用の表示にする
+        set_attr(35, blue_bgr)    # タイトルバーの色
+        set_attr(36, 0xFFFFFF)    # アプリ名の文字色
+        set_attr(34, blue_bgr)    # ウィンドウの縁の色
+    except Exception:
+        pass
+
+
+# ==================================================================
 # 丸み・立体感のあるボタン(Canvas製)
 # ==================================================================
 class RoundedButton(tk.Canvas):
     def __init__(self, parent, text, command, width=280, height=52, radius=16,
-                 fill="#c8e6c9", hover="#b6dfb8", press="#9fd0a2",
-                 disabled_fill="#e0e0e0", border="#7cb342", edge_highlight="#f1faf1",
-                 font=("Yu Gothic UI", 15, "bold"), fg="#1b5e20", **kwargs):
-        bg = parent.cget("background") if "background" in parent.keys() else "#f0f0f0"
+                 fill="#3460FB", hover="#2B50D6", press="#2342B8",
+                 disabled_fill="#CCCCCC", border="#2B50D6", edge_highlight="#FFFFFF",
+                 font=("Yu Gothic UI", 18, "bold"), fg="#FFFFFF", **kwargs):
+        try:
+            bg = parent.cget("background")
+        except Exception:
+            bg = ttk.Style().lookup("TFrame", "background") or UI_WHITE
         super().__init__(parent, width=width, height=height, highlightthickness=0, bg=bg, **kwargs)
         self.command = command
         self.text = text
@@ -1766,17 +1857,9 @@ class RoundedButton(tk.Canvas):
         # 縁取りのはっきりした平面的な角丸矩形1枚だけで構成する。
         self._round_rect(2, 2, self.width - 2, self.height - 2, self.radius,
                           fill=color, outline=self.border, width=2)
-        # 四隅にレジストレーションマーク(トンボ)風の短い線をあしらう
-        tick = 6
-        for (x, y, dx, dy) in [
-            (2, 2, 1, 1), (self.width - 2, 2, -1, 1),
-            (2, self.height - 2, 1, -1), (self.width - 2, self.height - 2, -1, -1),
-        ]:
-            self.create_line(x, y, x + dx * tick, y, fill=self.border, width=1)
-            self.create_line(x, y, x, y + dy * tick, fill=self.border, width=1)
         self.create_text(self.width / 2, (self.height - 4) / 2 + 2,
                           text=self.text, font=self.font,
-                          fill=self.fg if self.enabled else "#9e9e9e")
+                          fill=self.fg if self.enabled else "#7A7A7A")
 
     def _on_release(self, event):
         if not self.enabled:
@@ -1803,6 +1886,7 @@ class App:
         root.geometry("1040x660")
         root.minsize(900, 560)
         self._apply_window_icon(root)
+        root.after(100, lambda: apply_title_bar_color(root))
 
         self.store = load_store()
         self.settings = dict(self.store["current"])
@@ -1847,14 +1931,14 @@ class App:
         self.canvas.pack(padx=8, pady=8, fill="x")
         self.update_canvas_size()
 
-        DROP_ZONE_BG = "#e9edf3"  # 従来の#f5f7faより少し濃いめの色
+        DROP_ZONE_BG = UI_GRAY_BG
 
         self.drop_frame = tk.Frame(
             right_frame,
             relief="solid",
             borderwidth=1,
             highlightthickness=1,
-            highlightbackground="#b0b0b0",
+            highlightbackground=UI_LINE_LIGHT,
             bg=DROP_ZONE_BG,
         )
         self.drop_frame.pack(side="top", fill="both", expand=True)
@@ -1880,7 +1964,7 @@ class App:
             if w > inset * 2 and h > inset * 2:
                 c.create_rectangle(
                     inset, inset, w - inset, h - inset,
-                    outline="#8a97a8", width=3, dash=(10, 6),
+                    outline=UI_SUB, width=3, dash=(10, 6),
                     tags="dash_border",
                 )
             c.coords(self._drop_inner_window, w // 2, h // 2)
@@ -1895,7 +1979,7 @@ class App:
             drop_inner,
             text=self._drop_zone_text(),
             bg=DROP_ZONE_BG,
-            fg="#555555",
+            fg="#333333",
             justify="center",
             wraplength=300,
         )
@@ -1938,7 +2022,7 @@ class App:
         self.tree.column("name", width=130, minwidth=40, stretch=False)
         self.tree.column("addr", width=180, minwidth=40, stretch=False)
         self.tree.column("status", width=100, minwidth=40, stretch=False)
-        self.tree.tag_configure("error", background="#fdecea")
+        self.tree.tag_configure("error", background=UI_ERROR_BG, foreground="#B30000")
         self.tree.bind("<<TreeviewSelect>>", self.on_select_row)
         self.tree.bind("<Double-1>", self.on_double_click)
         self.tree.bind("<Button-3>", self.show_tree_context_menu)
@@ -1986,7 +2070,7 @@ class App:
         run_btn_frame = ttk.Frame(bottom_row)
         run_btn_frame.grid(row=0, column=1)
         self.run_btn = RoundedButton(run_btn_frame, "宛名印刷", self.run_clicked,
-                                      width=320, height=54, radius=6)
+                                      width=320, height=54, radius=8)
         self.run_btn.pack()
 
         frm_out = ttk.Frame(bottom_row)
@@ -2000,7 +2084,11 @@ class App:
         ttk.Button(row_out, text="参照...", command=self.browse_output).pack(side="left", padx=(6, 0))
 
         # ---- ログ ----
-        self.log = scrolledtext.ScrolledText(root, height=2, state="disabled")
+        self.log = scrolledtext.ScrolledText(
+            root, height=2, state="disabled", background=UI_GRAY_BG, foreground="#333333",
+            relief="flat", borderwidth=0, highlightthickness=1,
+            highlightbackground=UI_LINE_LIGHT, highlightcolor=UI_LINE_LIGHT,
+            font=("Yu Gothic UI", 10))
         self.log.pack(fill="x", padx=10, pady=(0, 10))
 
         self.draw_drop_icon()
@@ -2027,7 +2115,7 @@ class App:
                 self.out_var.set(base + new_ext)
         self.out_label.config(text=self._out_label_text())
 
-    ENVELOPE_ICON_COLOR = "#4a90d9"
+    ENVELOPE_ICON_COLOR = UI_SUB
 
     def _apply_window_icon(self, root):
         """スクリプトと同じフォルダにある icon.ico をウィンドウ・タスクバーの
@@ -10390,12 +10478,7 @@ def main():
             DND_AVAILABLE = False
     if root is None:
         root = tk.Tk()
-    try:
-        style = ttk.Style()
-        if "vista" in style.theme_names():
-            style.theme_use("vista")
-    except Exception:
-        pass
+    apply_ui_style(root)
     App(root)
     root.mainloop()
 
