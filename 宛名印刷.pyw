@@ -2337,10 +2337,11 @@ class App:
             self.create_default_folder()
 
     def show_usage(self):
-        """使い方を別ウィンドウで表示する。■ごとに折りたたまれていて、見出しのクリックで展開/折りたたみ。"""
+        """使い方を別ウィンドウで表示する。左に■ごとの目次(全部表示)、右に選んだ節の中身。"""
         win = tk.Toplevel(self.root)
         win.title("使い方")
-        win.geometry("860x700")
+        win.geometry("1000x700")
+        win.minsize(760, 480)
         win.transient(self.root)
         win._imgs = []  # PhotoImageは参照を持たせておかないと消えてしまうため
 
@@ -2357,27 +2358,43 @@ class App:
 
         btn_row = ttk.Frame(win)
         btn_row.pack(side="bottom", fill="x", pady=6)
+        ttk.Button(btn_row, text="閉じる", command=win.destroy).pack(side="right", padx=12)
 
+        body_frame = ttk.Frame(win)
+        body_frame.pack(side="top", fill="both", expand=True, padx=10, pady=(10, 0))
+
+        # ---- 左: 目次(すべて表示。クリックまたは↑↓キーで右に表示) ----
+        left = ttk.Frame(body_frame, width=320)
+        left.pack(side="left", fill="y")
+        left.pack_propagate(False)
+        ttk.Label(left, text=title, font=("Yu Gothic UI", 12, "bold")).pack(anchor="w", pady=(0, 6))
+        toc = tk.Listbox(
+            left, font=("Yu Gothic UI", 11), activestyle="none", exportselection=False,
+            relief="flat", borderwidth=0, highlightthickness=1,
+            highlightbackground=UI_LINE_LIGHT, highlightcolor=UI_BLUE,
+            background=UI_WHITE, foreground=UI_TEXT,
+            selectbackground=UI_BLUE_PALE, selectforeground=UI_BLUE_TEXT)
+        toc.pack(side="top", fill="both", expand=True)
+        for head, _ in sections:
+            toc.insert("end", " " + head)
+
+        # ---- 右: 選んだ節の中身 ----
         txt = scrolledtext.ScrolledText(
-            win, wrap="word", font=("Yu Gothic UI", 11), padx=12, pady=10,
-            spacing1=1, spacing3=1, cursor="arrow")
-        txt.pack(fill="both", expand=True)
+            body_frame, wrap="word", font=("Yu Gothic UI", 11), padx=14, pady=10,
+            spacing1=1, spacing3=1, cursor="arrow", relief="flat", borderwidth=0,
+            highlightthickness=1, highlightbackground=UI_LINE_LIGHT,
+            background=UI_WHITE, foreground=UI_TEXT)
+        txt.pack(side="left", fill="both", expand=True, padx=(10, 0))
+        txt.tag_configure("hdr", font=("Yu Gothic UI", 13, "bold"), foreground=UI_BLUE_TEXT,
+                          spacing1=2, spacing3=8)
 
-        txt.tag_configure("title", font=("Yu Gothic UI", 13, "bold"), spacing3=6)
-        txt.tag_configure("hdr", font=("Yu Gothic UI", 11, "bold"), background="#e3f2fd",
-                          lmargin1=4, lmargin2=4, spacing1=8, spacing3=4)
-        txt.insert("end", title + "\n", "title")
-
-        def toggle(i):
-            expanded = str(txt.tag_cget(f"body{i}", "elide")) in ("1", "true", "True")
-            set_state(i, expanded)
-
-        for i, (head, body_lines) in enumerate(sections):
+        def show_section(i):
+            head, body_lines = sections[i]
             body = "\n".join(body_lines).strip("\n")
-            htag, btag = f"hdr{i}", f"body{i}"
-            txt.tag_configure(btag, elide=True, lmargin1=8, lmargin2=8)
-            txt.insert("end", "▶ " + head + "\n", ("hdr", htag))
-            # 説明画像(節ごと折りたたまれる)。画像のある節は、画像の説明文だけを表示する
+            txt.configure(state="normal")
+            txt.delete("1.0", "end")
+            txt.insert("end", head + "\n", "hdr")
+            # 説明画像。画像のある節は、画像の説明文だけを表示する
             loaded = 0
             for prefix, keys in USAGE_SECTION_IMAGES.items():
                 if not head.startswith(prefix):
@@ -2388,33 +2405,23 @@ class App:
                         continue
                     win._imgs.append(photo)
                     loaded += 1
-                    idx = txt.index("end-1c")
-                    txt.image_create(idx, image=photo, pady=6)
-                    txt.tag_add(btag, idx, f"{idx}+1c")
-                    txt.insert("end", "\n", (btag,))
+                    txt.image_create("end", image=photo, pady=6)
+                    txt.insert("end", "\n")
             if loaded == 0:  # 画像が無い節(または読み込めなかったとき)は本文を表示
-                txt.insert("end", body + "\n", (btag,))
-            txt.tag_bind(htag, "<Button-1>", lambda e, i=i: toggle(i))
-            txt.tag_bind(htag, "<Enter>", lambda e: txt.configure(cursor="hand2"))
-            txt.tag_bind(htag, "<Leave>", lambda e: txt.configure(cursor="arrow"))
-
-        def set_state(i, expanded):
-            htag, btag = f"hdr{i}", f"body{i}"
-            txt.configure(state="normal")
-            start = txt.tag_ranges(htag)[0]
-            txt.delete(start, f"{start}+1c")
-            txt.insert(start, "▼" if expanded else "▶", ("hdr", htag))
+                txt.insert("end", body + "\n")
             txt.configure(state="disabled")
-            txt.tag_configure(btag, elide=not expanded)
+            txt.yview_moveto(0)
 
-        def set_all(expanded):
-            for i in range(len(sections)):
-                set_state(i, expanded)
+        def on_select(event=None):
+            sel = toc.curselection()
+            if sel:
+                show_section(sel[0])
 
-        txt.configure(state="disabled")
-        ttk.Button(btn_row, text="すべて展開", command=lambda: set_all(True)).pack(side="left", padx=(12, 4))
-        ttk.Button(btn_row, text="すべて折りたたむ", command=lambda: set_all(False)).pack(side="left", padx=4)
-        ttk.Button(btn_row, text="閉じる", command=win.destroy).pack(side="right", padx=12)
+        toc.bind("<<ListboxSelect>>", on_select)
+        if sections:
+            toc.selection_set(0)
+            toc.focus_set()
+            show_section(0)
 
     def reload_default(self):
         if os.path.isdir(DEFAULT_INPUT_DIR):
