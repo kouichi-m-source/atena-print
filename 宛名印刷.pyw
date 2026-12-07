@@ -3,7 +3,7 @@
 """
 宛名印刷.pyw (用紙設定プリセット対応版)
 ================================================================
-起動すると、いつものネットワークフォルダ(入力受注業務連絡票)から
+起動すると、いつものネットワークフォルダ(宛名データ入れ)から
 自動でファイルを読み込みます。右側の枠にExcelファイルやフォルダを
 ドラッグ&ドロップして追加することもできます。
 
@@ -67,7 +67,7 @@ except ImportError:
 # ==================================================================
 # アプリの実体(.pywファイル、またはexe化した場合は.exe本体)が置かれているフォルダ。
 # PyInstallerでexe化すると __file__ は実行時展開用の一時フォルダ(_MEIxxxxx)を
-# 指してしまい、そこには「入力受注業務連絡票」フォルダは存在しない(exeを
+# 指してしまい、そこには「宛名データ入れ」フォルダは存在しない(exeを
 # 起動するたびに作られては消える一時フォルダのため)。そのため、exe化して
 # いる場合は sys.executable(実際の.exeファイルの場所)を基準にする。
 if getattr(sys, "frozen", False):
@@ -75,10 +75,10 @@ if getattr(sys, "frozen", False):
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# 現在のフォルダ内にある「入力受注業務連絡票」
+# 現在のフォルダ内にある「宛名データ入れ」
 DEFAULT_INPUT_DIR = os.path.join(
     BASE_DIR,
-    "入力受注業務連絡票"
+    "宛名データ入れ"
 )
 
 # 出力様式(アプリ共通の設定。用紙設定のプリセットには含めない)
@@ -102,11 +102,11 @@ USAGE_TEXT = """\
 ■ 基本の流れ
 ①データ読み込み
 　　＜A＞
- 　　1. 「規定フォルダ作成」を押すと、このアプリと同じ場所に
-  　　  「入力受注業務連絡票」フォルダができます(初回のみ)。
+ 　　1. 「宛名データ入れ読込」を押し、確認で「はい」を選ぶと、このアプリと
+　　　同じ場所に「宛名データ入れ」フォルダができます(初回のみ)。
  　　2. 受注業務連絡票のExcelファイル(.xlsx / .xlsm / .xls)を
     　　そのフォルダに入れます。
- 　　3. 「既定フォルダを再読込」を押すと、フォルダ内のファイルが読み込まれ、
+ 　　3. もう一度「宛名データ入れ読込」を押すと、フォルダ内のファイルが読み込まれ、
    　　 左側の一覧に氏名・住所が表示されます。
 
 　　＜B＞
@@ -114,7 +114,7 @@ USAGE_TEXT = """\
 　　　ファイルやフォルダをドラッグ&ドロップして追加もできます。
 
 　　＜C＞
-　　 ・メニュー欄の「ファイルを追加...」「フォルダを追加...」ボタンから
+　　 ・メニュー欄の「ファイル読込」「フォルダごと読込」ボタンから
 　　　指定したファイルを追加できます。
 
 ②データ確認・編集
@@ -127,9 +127,8 @@ USAGE_TEXT = """\
 　　　作成されて自動で開きます。
 
 ■ ボタンの説明
- ・規定フォルダ作成 … 「入力受注業務連絡票」フォルダをアプリと同じ場所に作成
- ・既定フォルダを再読込 … 「入力受注業務連絡票」フォルダの中身を読み直す
- ・ファイルを追加... / フォルダを追加... 任意の場所の読み込むファイル・フォルダを選択し読み込む
+ ・宛名データ入れ読込 … 「宛名データ入れ」フォルダの中身を読み込む(フォルダが無ければ作成を確認)
+ ・ファイル読込 / フォルダごと読込 … 任意の場所のファイル・フォルダを選択し読み込む
  ・クリア … 読み込んだ一覧を空にする
  ・用紙設定... … 文字の設定(フォント・サイズ・氏名/住所の配置)、シール(または封筒・印刷枠)の設定を変更
    (名前を付けてプリセット保存できます。封筒サイズにも対応)
@@ -229,9 +228,9 @@ USAGE_TEXT = """\
    初回の起動時に自動でコピーして引き継ぎます(元のファイルはそのまま残ります)。
  ・別のPCへ設定を移したいときは、上記フォルダの atena_seal_settings.json を
    コピーしてください。
- ・「入力受注業務連絡票」フォルダ、help_images、icon.ico は、
+ ・「宛名データ入れ」フォルダ、help_images、icon.ico は、
    従来どおりアプリと同じ場所を基準にします(アプリを移動するときは、
-   「入力受注業務連絡票」フォルダも一緒に移動してください)。
+   「宛名データ入れ」フォルダも一緒に移動してください)。
  ・%APPDATA% が使えない環境では、従来どおりアプリと同じフォルダに保存します。
 """
 # ------------------------------------------------------------------
@@ -1824,15 +1823,14 @@ class App:
         # ---- ボタン行 ----
         btn_row = ttk.Frame(root)
         btn_row.pack(fill="x", padx=10, pady=(10, 4))
-        ttk.Button(btn_row, text="規定フォルダ作成", command=self.create_default_folder).pack(side="left", padx=(0, 6))
-        ttk.Button(btn_row, text="既定フォルダを再読込", command=self.reload_default).pack(side="left", padx=(0, 6))
-        ttk.Button(btn_row, text="ファイルを追加...", command=self.add_files_dialog).pack(side="left", padx=(0, 6))
-        ttk.Button(btn_row, text="フォルダを追加...", command=self.add_folder_dialog).pack(side="left", padx=(0, 6))
+        ttk.Button(btn_row, text="ファイル読込", command=self.add_files_dialog).pack(side="left", padx=(0, 6))
+        ttk.Button(btn_row, text="フォルダごと読込", command=self.add_folder_dialog).pack(side="left", padx=(0, 6))
+        ttk.Button(btn_row, text="宛名データ入れ読込", command=self.reload_default_with_prompt).pack(side="left", padx=(0, 6))
         ttk.Button(btn_row, text="クリア", command=self.clear_files).pack(side="left", padx=(0, 6))
-        ttk.Button(btn_row, text="用紙設定...", command=self.open_paper_settings).pack(side="left", padx=(0, 6))
-        ttk.Button(btn_row, text="使い方", command=self.show_usage).pack(side="left")
+        ttk.Button(btn_row, text="使い方", command=self.show_usage).pack(side="right")
+        ttk.Button(btn_row, text="用紙設定...", command=self.open_paper_settings).pack(side="right", padx=(0, 6))
         self.count_label = ttk.Label(btn_row, text="0件のファイル")
-        self.count_label.pack(side="right")
+        self.count_label.pack(side="right", padx=(0, 10))
 
         # ---- 中央エリア ----
         mid = ttk.Frame(root)
@@ -2227,22 +2225,28 @@ class App:
             self._add_paths([d])
 
     def create_default_folder(self):
-        """アプリ(.pyw / exe)と同じ場所に「入力受注業務連絡票」フォルダを作成する"""
+        """アプリ(.pyw / exe)と同じ場所に「宛名データ入れ」フォルダを作成する(確認付き)。作成したらTrue"""
+        if not messagebox.askyesno("宛名データ入れ", "宛名データ入れ を作成します。(はい/いいえ)"):
+            return False
         try:
-            if os.path.isdir(DEFAULT_INPUT_DIR):
-                messagebox.showinfo(
-                    "規定フォルダ作成",
-                    f"「入力受注業務連絡票」フォルダは既にあります。\n{DEFAULT_INPUT_DIR}")
-                return
-            os.makedirs(DEFAULT_INPUT_DIR)
+            os.makedirs(DEFAULT_INPUT_DIR, exist_ok=True)
             self.log_write(f"[情報] フォルダを作成しました: {DEFAULT_INPUT_DIR}")
             messagebox.showinfo(
-                "規定フォルダ作成",
-                f"「入力受注業務連絡票」フォルダを作成しました。\n{DEFAULT_INPUT_DIR}\n\n"
+                "宛名データ入れ",
+                f"「宛名データ入れ」フォルダを作成しました。\n{DEFAULT_INPUT_DIR}\n\n"
                 "受注業務連絡票のExcelファイルをこの中に入れてください。")
+            return True
         except Exception as e:
             self.log_write(f"[エラー] フォルダを作成できませんでした: {e}")
             messagebox.showerror("エラー", f"フォルダを作成できませんでした:\n{e}")
+            return False
+
+    def reload_default_with_prompt(self):
+        """「宛名データ入れ読込」ボタン。フォルダが無ければ作成を確認する(作成直後は中身が空なので読込まない)"""
+        if os.path.isdir(DEFAULT_INPUT_DIR):
+            self.reload_default()
+        else:
+            self.create_default_folder()
 
     def show_usage(self):
         """使い方を別ウィンドウで表示する。■ごとに折りたたまれていて、見出しのクリックで展開/折りたたみ。"""
@@ -2329,7 +2333,7 @@ class App:
             self.clear_files()
             self._add_paths([DEFAULT_INPUT_DIR])
         else:
-            self.log_write(f"[注意] 既定フォルダが見つかりません: {DEFAULT_INPUT_DIR}")
+            self.log_write(f"[注意] 宛名データ入れ が見つかりません: {DEFAULT_INPUT_DIR}")
 
     def clear_files(self):
         self.cancel_edit()
@@ -3204,7 +3208,7 @@ class App:
     def run_clicked(self):
         self.cancel_edit()
         if not self.records:
-            messagebox.showwarning("確認", "対象ファイルがありません。ファイルを追加してください。")
+            messagebox.showwarning("確認", "対象ファイルがありません。ファイルを読み込んでください。")
             return
         out_path = self.out_var.get().strip()
         if not out_path:
