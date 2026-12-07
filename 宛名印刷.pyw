@@ -1728,6 +1728,11 @@ UI_BLUE_DARK = "#2B50D6"   # 青の縁・押下
 UI_BLUE_TEXT = "#2F57E0"   # 白地のボタンの線と文字
 UI_BLUE_PALE = "#E8F1FE"   # 選択行・ボタンのホバー
 UI_WHITE = "#FFFFFF"
+UI_PAGE = "#F1F5FF"        # ウィンドウの地(白に近い薄青)
+UI_TINT = "#E3EAF8"        # 見出し・ログ・ドロップ枠の面
+UI_MIST_DARK = "#C4D4FF"   # ボタンの左上の濃い部分(右下で地の色に一致する)
+UI_MIST_HOVER = "#B4C8FF"
+UI_MIST_PRESS = "#A3BBFF"
 UI_TEXT = "#1A1A1A"
 UI_SUB = "#4D4D4D"
 UI_LINE = "#8D8D8D"
@@ -1745,15 +1750,15 @@ def apply_ui_style(root):
     except Exception:
         return
     family = "Yu Gothic UI"
-    root.configure(background=UI_WHITE)
-    root.option_add("*Toplevel.background", UI_WHITE)
-    style.configure(".", background=UI_WHITE, foreground=UI_TEXT, font=(family, 10),
+    root.configure(background=UI_PAGE)
+    root.option_add("*Toplevel.background", UI_PAGE)
+    style.configure(".", background=UI_PAGE, foreground=UI_TEXT, font=(family, 10),
                     bordercolor=UI_LINE, lightcolor=UI_WHITE, darkcolor=UI_WHITE,
-                    troughcolor=UI_GRAY_BG, focuscolor=UI_BLUE)
-    style.configure("TFrame", background=UI_WHITE)
-    style.configure("TLabel", background=UI_WHITE, foreground=UI_TEXT)
-    style.configure("TLabelframe", background=UI_WHITE, bordercolor=UI_LINE_LIGHT)
-    style.configure("TLabelframe.Label", background=UI_WHITE, foreground=UI_SUB)
+                    troughcolor=UI_TINT, focuscolor=UI_BLUE)
+    style.configure("TFrame", background=UI_PAGE)
+    style.configure("TLabel", background=UI_PAGE, foreground=UI_TEXT)
+    style.configure("TLabelframe", background=UI_PAGE, bordercolor=UI_LINE_LIGHT)
+    style.configure("TLabelframe.Label", background=UI_PAGE, foreground=UI_SUB)
     style.configure("TButton", background=UI_WHITE, foreground=UI_BLUE_TEXT,
                     bordercolor=UI_BLUE_TEXT, borderwidth=2, relief="flat",
                     padding=(14, 6), font=(family, 10, "bold"), focusthickness=1)
@@ -1766,7 +1771,7 @@ def apply_ui_style(root):
     style.map("Treeview",
               background=[("selected", UI_BLUE_PALE)],
               foreground=[("selected", UI_TEXT)])
-    style.configure("Treeview.Heading", background=UI_GRAY_BG, foreground=UI_TEXT,
+    style.configure("Treeview.Heading", background=UI_TINT, foreground=UI_TEXT,
                     relief="flat", borderwidth=1, bordercolor=UI_LINE_LIGHT,
                     padding=(6, 6), font=(family, 10, "bold"))
     style.map("Treeview.Heading", background=[("active", "#E6E6E6")])
@@ -1776,8 +1781,8 @@ def apply_ui_style(root):
     style.map("TCombobox", fieldbackground=[("readonly", UI_WHITE)],
               selectbackground=[("readonly", UI_WHITE)],
               selectforeground=[("readonly", UI_TEXT)])
-    style.configure("TScrollbar", background="#D9D9D9", troughcolor=UI_GRAY_BG,
-                    bordercolor=UI_GRAY_BG, arrowcolor=UI_SUB)
+    style.configure("TScrollbar", background="#C9D3EA", troughcolor=UI_TINT,
+                    bordercolor=UI_TINT, arrowcolor=UI_SUB)
     style.map("TScrollbar", background=[("active", "#BFBFBF")])
 
 
@@ -1809,6 +1814,99 @@ def apply_title_bar_color(root):
 
 
 # ==================================================================
+# ミスト・ボタン(UI案 C06「ブルー・ミスト(さらに早め)」)
+# 左上が同系色で少し濃く、右下に向かって地の色に一致して、境界が見えなくなる。
+# Tkinterの標準ボタンではグラデーションにできないため、PILで画像を作って貼る。
+# ==================================================================
+def _hex_to_rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def make_mist_png(width, height, radius, dark, page, stop=0.52):
+    """135度(左上→右下)のグラデーションで、stop の位置で地の色に一致する角丸の面をPNGのバイト列で返す"""
+    import io
+    from PIL import Image, ImageDraw
+    c0, c1 = _hex_to_rgb(dark), _hex_to_rgb(page)
+    grad = Image.new("RGB", (width, height), c1)
+    px = grad.load()
+    k = 0.70710678
+    length = (width + height) * k
+    for y in range(height):
+        for x in range(width):
+            t = (((x + 0.5 - width / 2) + (y + 0.5 - height / 2)) * k) / length + 0.5
+            t = min(max(t / stop, 0.0), 1.0)
+            px[x, y] = tuple(int(round(c0[i] + (c1[i] - c0[i]) * t)) for i in range(3))
+    ss = 4  # 角を滑らかにするため4倍で描いて縮小
+    mask = Image.new("L", (width * ss, height * ss), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        (0, 0, width * ss - 1, height * ss - 1), radius=radius * ss, fill=255)
+    mask = mask.resize((width, height), Image.LANCZOS)
+    out = Image.composite(grad, Image.new("RGB", (width, height), c1), mask)
+    buf = io.BytesIO()
+    out.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+class MistButton(tk.Canvas):
+    def __init__(self, parent, text, command, height=38, radius=10, pad_x=20,
+                 font=("Yu Gothic UI", 10, "bold"), fg=UI_BLUE_TEXT, **kwargs):
+        try:
+            bg = parent.cget("background")
+        except Exception:
+            bg = ttk.Style().lookup("TFrame", "background") or UI_PAGE
+        f = tkfont.Font(family=font[0], size=font[1], weight=font[2] if len(font) > 2 else "normal")
+        width = f.measure(text) + pad_x * 2
+        super().__init__(parent, width=width, height=height, highlightthickness=0,
+                         bg=bg, cursor="hand2", takefocus=True, **kwargs)
+        self.command = command
+        self.text = text
+        self.font = font
+        self.fg = fg
+        self.bw, self.bh = width, height
+        self._page = bg
+        self._photos = {}
+        for key, dark in (("normal", UI_MIST_DARK), ("hover", UI_MIST_HOVER), ("press", UI_MIST_PRESS)):
+            data = make_mist_png(width, height, radius, dark, bg)
+            self._photos[key] = tk.PhotoImage(data=data)
+        self._draw("normal")
+        self.bind("<Enter>", lambda e: self._draw("hover"))
+        self.bind("<Leave>", lambda e: self._draw("normal"))
+        self.bind("<ButtonPress-1>", lambda e: (self.focus_set(), self._draw("press")))
+        self.bind("<ButtonRelease-1>", self._on_release)
+        self.bind("<FocusIn>", lambda e: self._draw("normal", focus=True))
+        self.bind("<FocusOut>", lambda e: self._draw("normal"))
+        self.bind("<Return>", lambda e: self._invoke())
+        self.bind("<space>", lambda e: self._invoke())
+
+    def _draw(self, state, focus=False):
+        self.delete("all")
+        self.create_image(0, 0, image=self._photos[state], anchor="nw")
+        if focus or self.focus_get() is self:
+            self.create_rectangle(3, 3, self.bw - 3, self.bh - 3, outline=UI_BLUE, dash=(2, 2))
+        self.create_text(self.bw / 2, self.bh / 2, text=self.text, font=self.font, fill=self.fg)
+
+    def _invoke(self):
+        if self.command:
+            self.command()
+
+    def _on_release(self, event):
+        self._draw("hover")
+        if 0 <= event.x <= self.bw and 0 <= event.y <= self.bh:
+            self._invoke()
+
+
+def new_button(parent, text, command, small=False):
+    """画面のボタン。ミスト・ボタンを作れないとき(PILが使えない等)は、標準のボタンにする"""
+    try:
+        if small:
+            return MistButton(parent, text, command, height=32, radius=8, pad_x=14)
+        return MistButton(parent, text, command)
+    except Exception:
+        return ttk.Button(parent, text=text, command=command)
+
+
+# ==================================================================
 # 丸み・立体感のあるボタン(Canvas製)
 # ==================================================================
 class RoundedButton(tk.Canvas):
@@ -1819,7 +1917,7 @@ class RoundedButton(tk.Canvas):
         try:
             bg = parent.cget("background")
         except Exception:
-            bg = ttk.Style().lookup("TFrame", "background") or UI_WHITE
+            bg = ttk.Style().lookup("TFrame", "background") or UI_PAGE
         super().__init__(parent, width=width, height=height, highlightthickness=0, bg=bg, **kwargs)
         self.command = command
         self.text = text
@@ -1907,12 +2005,12 @@ class App:
         # ---- ボタン行 ----
         btn_row = ttk.Frame(root)
         btn_row.pack(fill="x", padx=10, pady=(10, 4))
-        ttk.Button(btn_row, text="ファイル読込", command=self.add_files_dialog).pack(side="left", padx=(0, 6))
-        ttk.Button(btn_row, text="フォルダごと読込", command=self.add_folder_dialog).pack(side="left", padx=(0, 6))
-        ttk.Button(btn_row, text="宛名データ入れ読込", command=self.reload_default_with_prompt).pack(side="left", padx=(0, 6))
-        ttk.Button(btn_row, text="クリア", command=self.clear_files).pack(side="left", padx=(0, 6))
-        ttk.Button(btn_row, text="使い方", command=self.show_usage).pack(side="right")
-        ttk.Button(btn_row, text="用紙設定...", command=self.open_paper_settings).pack(side="right", padx=(0, 6))
+        new_button(btn_row, "ファイル読込", self.add_files_dialog).pack(side="left", padx=(0, 6))
+        new_button(btn_row, "フォルダごと読込", self.add_folder_dialog).pack(side="left", padx=(0, 6))
+        new_button(btn_row, "宛名データ入れ読込", self.reload_default_with_prompt).pack(side="left", padx=(0, 6))
+        new_button(btn_row, "クリア", self.clear_files).pack(side="left", padx=(0, 6))
+        new_button(btn_row, "使い方", self.show_usage).pack(side="right")
+        new_button(btn_row, "用紙設定...", self.open_paper_settings).pack(side="right", padx=(0, 6))
         self.count_label = ttk.Label(btn_row, text="0件のファイル")
         self.count_label.pack(side="right", padx=(0, 10))
 
@@ -1931,7 +2029,7 @@ class App:
         self.canvas.pack(padx=8, pady=8, fill="x")
         self.update_canvas_size()
 
-        DROP_ZONE_BG = UI_GRAY_BG
+        DROP_ZONE_BG = UI_TINT
 
         self.drop_frame = tk.Frame(
             right_frame,
@@ -1999,7 +2097,7 @@ class App:
 
         add_addr_row = ttk.Frame(tree_frame)
         add_addr_row.pack(side="bottom", fill="x", padx=4, pady=4)
-        ttk.Button(add_addr_row, text="+ 空白の住所を追加", command=self.add_blank_row).pack(side="left")
+        new_button(add_addr_row, "+ 空白の住所を追加", self.add_blank_row, small=True).pack(side="left")
 
         tree_list_frame.pack(side="top", fill="both", expand=True)
 
@@ -2081,11 +2179,11 @@ class App:
         row_out.pack(fill="x", pady=(2, 0))
         self.out_var = tk.StringVar(value=default_output_path(self.output_format))
         ttk.Entry(row_out, textvariable=self.out_var).pack(side="left", fill="x", expand=True)
-        ttk.Button(row_out, text="参照...", command=self.browse_output).pack(side="left", padx=(6, 0))
+        new_button(row_out, "参照...", self.browse_output, small=True).pack(side="left", padx=(6, 0))
 
         # ---- ログ ----
         self.log = scrolledtext.ScrolledText(
-            root, height=2, state="disabled", background=UI_GRAY_BG, foreground="#333333",
+            root, height=2, state="disabled", background=UI_TINT, foreground="#333333",
             relief="flat", borderwidth=0, highlightthickness=1,
             highlightbackground=UI_LINE_LIGHT, highlightcolor=UI_LINE_LIGHT,
             font=("Yu Gothic UI", 10))
