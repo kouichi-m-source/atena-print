@@ -1854,10 +1854,13 @@ def _hex_to_rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def make_mist_png(width, height, radius, dark, page, angle=144, stop=0.27):
+def make_mist_png(width, height, radius, dark, page, angle=144, stop=0.27,
+                  hl_top=(4, 36), hl_left=(3, 28), hl_width=1.5):
     """グラデーションのPNGのバイト列を返す。角度は上から時計回り(CSSと同じ。135=左上→右下)。
     144度は135度より傾きが立ち、消失ライン(地の色に一致する線)が左上の角に寄る。
-    stop は、始点の角から終点の角までの長さのうち、地の色に一致する位置(0.27=約27%)。"""
+    stop は、始点の角から終点の角までの長さのうち、地の色に一致する位置(0.27=約27%)。
+    白い反射線(UI案 F03)は上辺と左辺だけ。左上の頂点には引かず、透明から白へ少しずつ濃くして始める。
+    hl_top=(始まり,白になる位置) は左端からのピクセル、hl_left は上端から、hl_width は線の太さ。"""
     import io
     import math
     from PIL import Image, ImageDraw
@@ -1872,6 +1875,21 @@ def make_mist_png(width, height, radius, dark, page, angle=144, stop=0.27):
             t = (((x + 0.5 - width / 2) * dx + (y + 0.5 - height / 2) * dy) / length) + 0.5
             t = min(max(t / stop, 0.0), 1.0)
             px[x, y] = tuple(int(round(c0[i] + (c1[i] - c0[i]) * t)) for i in range(3))
+    # 白い反射線: 上辺(左へ向かって濃くなる)と左辺(上へ向かって濃くなる)
+    def ramp(v, a, b):
+        return min(max((v + 0.5 - a) / (b - a), 0.0), 1.0)
+    for y in range(min(height, int(math.ceil(hl_width)))):
+        cover = min(max(hl_width - y, 0.0), 1.0)
+        for x in range(width):
+            a = ramp(x, *hl_top) * cover
+            if a > 0:
+                px[x, y] = tuple(int(round(px[x, y][i] + (255 - px[x, y][i]) * a)) for i in range(3))
+    for x in range(min(width, int(math.ceil(hl_width)))):
+        cover = min(max(hl_width - x, 0.0), 1.0)
+        for y in range(height):
+            a = ramp(y, *hl_left) * cover
+            if a > 0:
+                px[x, y] = tuple(int(round(px[x, y][i] + (255 - px[x, y][i]) * a)) for i in range(3))
     ss = 4  # 角を滑らかにするため4倍で描いて縮小
     mask = Image.new("L", (width * ss, height * ss), 0)
     ImageDraw.Draw(mask).rounded_rectangle(
