@@ -1730,9 +1730,9 @@ UI_BLUE_PALE = "#E8F1FE"   # 選択行・ボタンのホバー
 UI_WHITE = "#FFFFFF"
 UI_PAGE = "#F1F5FF"        # ウィンドウの地(白に近い薄青)
 UI_TINT = "#E3EAF8"        # 見出し・ログ・ドロップ枠の面
-UI_MIST_DARK = "#C4D4FF"   # ボタンの左上の濃い部分(右下で地の色に一致する)
-UI_MIST_HOVER = "#B4C8FF"
-UI_MIST_PRESS = "#A3BBFF"
+UI_MIST_DARK = "#CFDCFF"   # ボタンの左上の濃い部分(右下で地の色に一致する)
+UI_MIST_HOVER = "#C2D3FF"
+UI_MIST_PRESS = "#B3C7FF"
 UI_TEXT = "#1A1A1A"
 UI_SUB = "#4D4D4D"
 UI_LINE = "#8D8D8D"
@@ -1786,6 +1786,37 @@ def apply_ui_style(root):
     style.map("TScrollbar", background=[("active", "#BFBFBF")])
 
 
+def apply_sharp_window_icons(root, icon_path):
+    """Windows のタスクバー・タイトルバーのアイコンを、icon.ico の大きいサイズから直接設定する。
+    Tk の iconbitmap だけだと 32px のアイコンが拡大されてぼやけるため、
+    タスクバー用(大)には64px、タイトルバー用(小)には画面の倍率に合ったサイズを指定する。"""
+    if os.name != "nt" or not os.path.exists(icon_path):
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.windll.user32
+        user32.LoadImageW.restype = wintypes.HANDLE
+        user32.LoadImageW.argtypes = [wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT,
+                                      ctypes.c_int, ctypes.c_int, wintypes.UINT]
+        user32.SendMessageW.restype = ctypes.c_ssize_t
+        user32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+        root.update_idletasks()
+        hwnd = user32.GetParent(root.winfo_id())
+        IMAGE_ICON, LR_LOADFROMFILE = 1, 0x10
+        WM_SETICON, ICON_SMALL, ICON_BIG = 0x80, 0, 1
+        small_px = user32.GetSystemMetrics(49) or 16  # SM_CXSMICON
+        big = user32.LoadImageW(None, icon_path, IMAGE_ICON, 64, 64, LR_LOADFROMFILE)
+        small = user32.LoadImageW(None, icon_path, IMAGE_ICON, small_px, small_px, LR_LOADFROMFILE)
+        if big:
+            user32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, big)
+        if small:
+            user32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, small)
+        root._icon_handles = (big, small)  # 参照を持たせておく
+    except Exception:
+        pass
+
+
 def apply_title_bar_color(root):
     """Windows 11 のタイトルバーを主役の青にして、アプリ名と×を白にする。
     (標準のタイトルバーの色は Tk からは変えられないため、DWM の設定を使う。
@@ -1823,18 +1854,22 @@ def _hex_to_rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def make_mist_png(width, height, radius, dark, page, stop=0.52):
-    """135度(左上→右下)のグラデーションで、stop の位置で地の色に一致する角丸の面をPNGのバイト列で返す"""
+def make_mist_png(width, height, radius, dark, page, angle=144, stop=0.27):
+    """グラデーションのPNGのバイト列を返す。角度は上から時計回り(CSSと同じ。135=左上→右下)。
+    144度は135度より傾きが立ち、消失ライン(地の色に一致する線)が左上の角に寄る。
+    stop は、始点の角から終点の角までの長さのうち、地の色に一致する位置(0.27=約27%)。"""
     import io
+    import math
     from PIL import Image, ImageDraw
     c0, c1 = _hex_to_rgb(dark), _hex_to_rgb(page)
     grad = Image.new("RGB", (width, height), c1)
     px = grad.load()
-    k = 0.70710678
-    length = (width + height) * k
+    rad = math.radians(angle)
+    dx, dy = math.sin(rad), -math.cos(rad)
+    length = abs(width * dx) + abs(height * dy)
     for y in range(height):
         for x in range(width):
-            t = (((x + 0.5 - width / 2) + (y + 0.5 - height / 2)) * k) / length + 0.5
+            t = (((x + 0.5 - width / 2) * dx + (y + 0.5 - height / 2) * dy) / length) + 0.5
             t = min(max(t / stop, 0.0), 1.0)
             px[x, y] = tuple(int(round(c0[i] + (c1[i] - c0[i]) * t)) for i in range(3))
     ss = 4  # 角を滑らかにするため4倍で描いて縮小
@@ -2225,6 +2260,7 @@ class App:
                 root.iconbitmap(icon_path)
             except Exception:
                 pass
+            root.after(150, lambda: apply_sharp_window_icons(root, icon_path))
 
     def draw_drop_icon(self):
         """ドラッグ&ドロップ枠に表示する封筒アイコンを描画する
