@@ -1781,22 +1781,52 @@ def get_unique_output_path(path):
 # ==================================================================
 # 画面の配色(UI案1「デジタル庁ブルー」)
 # ==================================================================
-UI_BLUE = "#3460FB"        # 主役の青(宛名印刷ボタン・タイトルバー)
-UI_BLUE_DARK = "#2B50D6"   # 青の縁・押下
-UI_BLUE_TEXT = "#2F57E0"   # 白地のボタンの線と文字
-UI_BLUE_PALE = "#E8F1FE"   # 選択行・ボタンのホバー
-UI_WHITE = "#FFFFFF"
-UI_PAGE = "#F1F5FF"        # ウィンドウの地(白に近い薄青)
-UI_TINT = "#E3EAF8"        # 見出し・ログ・ドロップ枠の面
-UI_MIST_DARK = "#CFDCFF"   # ボタンの左上の濃い部分(右下で地の色に一致する)
-UI_MIST_HOVER = "#C2D3FF"
-UI_MIST_PRESS = "#B3C7FF"
-UI_TEXT = "#1A1A1A"
-UI_SUB = "#4D4D4D"
-UI_LINE = "#8D8D8D"
-UI_LINE_LIGHT = "#CCCCCC"
-UI_GRAY_BG = "#F2F2F2"
-UI_ERROR_BG = "#FDEEEE"
+# 画面の色はすべてここで決める。印刷結果と、紙を表す白い図(プレビュー・説明図・
+# 枠の指定)の色は、テーマに含めない。
+THEMES = {
+    "mist": dict(
+        UI_BLUE="#3460FB",        # 主役の色(宛名印刷ボタン・タイトルバー)
+        UI_BLUE_DARK="#2B50D6",   # 主役の縁・ホバー
+        UI_BLUE_PRESS="#2342B8",  # 主役の押下
+        UI_BLUE_TEXT="#2F57E0",   # 地の上の、色つきの線と文字
+        UI_ON_BLUE="#FFFFFF",     # 主役の上の文字
+        UI_BLUE_PALE="#E8F1FE",   # 選択行・ボタンのホバー
+        UI_PALE_PRESS="#D6E4FD",
+        UI_WHITE="#FFFFFF",       # 入力欄・一覧の面
+        UI_PAGE="#F1F5FF",        # ウィンドウの地
+        UI_TINT="#E3EAF8",        # 見出し・ログ・ドロップ枠の面
+        UI_MIST_DARK="#CFDCFF",   # ボタンの左上の濃い部分(右下で地の色に一致する)
+        UI_MIST_HOVER="#C2D3FF",
+        UI_MIST_PRESS="#B3C7FF",
+        UI_MIST_SHINE="#FFFFFF",  # ボタンの上辺と左辺の反射線
+        UI_TEXT="#1A1A1A",
+        UI_INK="#333333",         # ドロップ枠とログの文字
+        UI_SUB="#4D4D4D",
+        UI_NOTE="#777777",        # 注記
+        UI_LINE="#8D8D8D",
+        UI_LINE_LIGHT="#CCCCCC",
+        UI_DISABLED_TEXT="#8D8D8D",
+        UI_DISABLED_BG="#CCCCCC",
+        UI_DISABLED_ON="#7A7A7A",
+        UI_HEADING_ACTIVE="#E6E6E6",
+        UI_SCROLL="#C9D3EA",
+        UI_SCROLL_ACTIVE="#BFBFBF",
+        UI_ERROR_BG="#FDEEEE",
+        UI_ERROR_TEXT="#B30000",
+        UI_STATUS_BG="#FFF3E0",   # 状態を表示する小窓
+        UI_EDIT_BG="#FFFDE7",     # 一覧を直接直す小窓
+        UI_POPUP_LINE="#C9C9C9",
+    ),
+}
+DEFAULT_THEME = "mist"
+
+
+def set_theme(key):
+    """テーマの色を UI_〜 の名前で使えるようにする(起動時に1回だけ呼ぶ)。"""
+    globals().update(THEMES.get(key, THEMES[DEFAULT_THEME]))
+
+
+set_theme(DEFAULT_THEME)
 
 
 def apply_ui_style(root):
@@ -1821,8 +1851,8 @@ def apply_ui_style(root):
                     bordercolor=UI_BLUE_TEXT, borderwidth=2, relief="flat",
                     padding=(14, 6), font=(family, 10, "bold"), focusthickness=1)
     style.map("TButton",
-              background=[("pressed", "#D6E4FD"), ("active", UI_BLUE_PALE)],
-              foreground=[("disabled", "#8D8D8D")],
+              background=[("pressed", UI_PALE_PRESS), ("active", UI_BLUE_PALE)],
+              foreground=[("disabled", UI_DISABLED_TEXT)],
               bordercolor=[("disabled", UI_LINE_LIGHT)])
     style.configure("Treeview", background=UI_WHITE, fieldbackground=UI_WHITE,
                     foreground=UI_TEXT, rowheight=28, borderwidth=0, font=(family, 10))
@@ -1832,16 +1862,16 @@ def apply_ui_style(root):
     style.configure("Treeview.Heading", background=UI_TINT, foreground=UI_TEXT,
                     relief="flat", borderwidth=1, bordercolor=UI_LINE_LIGHT,
                     padding=(6, 6), font=(family, 10, "bold"))
-    style.map("Treeview.Heading", background=[("active", "#E6E6E6")])
+    style.map("Treeview.Heading", background=[("active", UI_HEADING_ACTIVE)])
     style.configure("TEntry", fieldbackground=UI_WHITE, bordercolor=UI_LINE, padding=4)
     style.configure("TCombobox", fieldbackground=UI_WHITE, background=UI_WHITE,
                     bordercolor=UI_LINE, arrowcolor=UI_BLUE_TEXT, padding=4)
     style.map("TCombobox", fieldbackground=[("readonly", UI_WHITE)],
               selectbackground=[("readonly", UI_WHITE)],
               selectforeground=[("readonly", UI_TEXT)])
-    style.configure("TScrollbar", background="#C9D3EA", troughcolor=UI_TINT,
+    style.configure("TScrollbar", background=UI_SCROLL, troughcolor=UI_TINT,
                     bordercolor=UI_TINT, arrowcolor=UI_SUB)
-    style.map("TScrollbar", background=[("active", "#BFBFBF")])
+    style.map("TScrollbar", background=[("active", UI_SCROLL_ACTIVE)])
 
 
 def apply_sharp_window_icons(root, icon_path):
@@ -1893,11 +1923,15 @@ def apply_title_bar_color(root):
             v = ctypes.c_int(value)
             dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(v), ctypes.sizeof(v))
 
-        blue_bgr = 0xFB6034  # #3460FB を BBGGRR の順にしたもの
-        set_attr(20, 1)           # 白い文字・ボタンになるよう、濃い色用の表示にする
-        set_attr(35, blue_bgr)    # タイトルバーの色
-        set_attr(36, 0xFFFFFF)    # アプリ名の文字色
-        set_attr(34, blue_bgr)    # ウィンドウの縁の色
+        def bgr(color):  # "#RRGGBB" を Windows の BBGGRR の順にする
+            r, g, b = _hex_to_rgb(color)
+            return (b << 16) | (g << 8) | r
+
+        light_caption = sum(_hex_to_rgb(UI_ON_BLUE)) > 382
+        set_attr(20, 1 if light_caption else 0)  # ×などのボタンの色を文字に合わせる
+        set_attr(35, bgr(UI_BLUE))     # タイトルバーの色
+        set_attr(36, bgr(UI_ON_BLUE))  # アプリ名の文字色
+        set_attr(34, bgr(UI_BLUE))     # ウィンドウの縁の色
     except Exception:
         pass
 
@@ -1913,7 +1947,7 @@ def _hex_to_rgb(h):
 
 
 def make_mist_png(width, height, radius, dark, page, angle=144, stop=0.27,
-                  hl_top=(4, 36), hl_left=(3, 28), hl_width=1.5):
+                  hl_top=(4, 36), hl_left=(3, 28), hl_width=1.5, shine="#FFFFFF"):
     """グラデーションのPNGのバイト列を返す。角度は上から時計回り(CSSと同じ。135=左上→右下)。
     144度は135度より傾きが立ち、消失ライン(地の色に一致する線)が左上の角に寄る。
     stop は、始点の角から終点の角までの長さのうち、地の色に一致する位置(0.27=約27%)。
@@ -1923,6 +1957,7 @@ def make_mist_png(width, height, radius, dark, page, angle=144, stop=0.27,
     import math
     from PIL import Image, ImageDraw
     c0, c1 = _hex_to_rgb(dark), _hex_to_rgb(page)
+    hl = _hex_to_rgb(shine)
     grad = Image.new("RGB", (width, height), c1)
     px = grad.load()
     rad = math.radians(angle)
@@ -1941,13 +1976,13 @@ def make_mist_png(width, height, radius, dark, page, angle=144, stop=0.27,
         for x in range(width):
             a = ramp(x, *hl_top) * cover
             if a > 0:
-                px[x, y] = tuple(int(round(px[x, y][i] + (255 - px[x, y][i]) * a)) for i in range(3))
+                px[x, y] = tuple(int(round(px[x, y][i] + (hl[i] - px[x, y][i]) * a)) for i in range(3))
     for x in range(min(width, int(math.ceil(hl_width)))):
         cover = min(max(hl_width - x, 0.0), 1.0)
         for y in range(height):
             a = ramp(y, *hl_left) * cover
             if a > 0:
-                px[x, y] = tuple(int(round(px[x, y][i] + (255 - px[x, y][i]) * a)) for i in range(3))
+                px[x, y] = tuple(int(round(px[x, y][i] + (hl[i] - px[x, y][i]) * a)) for i in range(3))
     ss = 4  # 角を滑らかにするため4倍で描いて縮小
     mask = Image.new("L", (width * ss, height * ss), 0)
     ImageDraw.Draw(mask).rounded_rectangle(
@@ -1961,7 +1996,7 @@ def make_mist_png(width, height, radius, dark, page, angle=144, stop=0.27,
 
 class MistButton(tk.Canvas):
     def __init__(self, parent, text, command, height=38, radius=10, pad_x=20,
-                 font=("Yu Gothic UI", 10, "bold"), fg=UI_BLUE_TEXT, **kwargs):
+                 font=("Yu Gothic UI", 10, "bold"), fg=None, **kwargs):
         try:
             bg = parent.cget("background")
         except Exception:
@@ -1973,12 +2008,12 @@ class MistButton(tk.Canvas):
         self.command = command
         self.text = text
         self.font = font
-        self.fg = fg
+        self.fg = fg or UI_BLUE_TEXT
         self.bw, self.bh = width, height
         self._page = bg
         self._photos = {}
         for key, dark in (("normal", UI_MIST_DARK), ("hover", UI_MIST_HOVER), ("press", UI_MIST_PRESS)):
-            data = make_mist_png(width, height, radius, dark, bg)
+            data = make_mist_png(width, height, radius, dark, bg, shine=UI_MIST_SHINE)
             self._photos[key] = tk.PhotoImage(data=data)
         self._draw("normal")
         self.bind("<Enter>", lambda e: self._draw("hover"))
@@ -2022,9 +2057,9 @@ def new_button(parent, text, command, small=False):
 # ==================================================================
 class RoundedButton(tk.Canvas):
     def __init__(self, parent, text, command, width=280, height=52, radius=16,
-                 fill="#3460FB", hover="#2B50D6", press="#2342B8",
-                 disabled_fill="#CCCCCC", border="#2B50D6", edge_highlight="#FFFFFF",
-                 font=("Yu Gothic UI", 18, "bold"), fg="#FFFFFF", **kwargs):
+                 fill=None, hover=None, press=None,
+                 disabled_fill=None, border=None, edge_highlight=None,
+                 font=("Yu Gothic UI", 18, "bold"), fg=None, **kwargs):
         try:
             bg = parent.cget("background")
         except Exception:
@@ -2033,16 +2068,16 @@ class RoundedButton(tk.Canvas):
         self.command = command
         self.text = text
         self.font = font
-        self.fg = fg
+        self.fg = fg or UI_ON_BLUE
         self.width = width
         self.height = height
         self.radius = radius
-        self.fill = fill
-        self.hover = hover
-        self.press = press
-        self.disabled_fill = disabled_fill
-        self.border = border
-        self.edge_highlight = edge_highlight
+        self.fill = fill or UI_BLUE
+        self.hover = hover or UI_BLUE_DARK
+        self.press = press or UI_BLUE_PRESS
+        self.disabled_fill = disabled_fill or UI_DISABLED_BG
+        self.border = border or UI_BLUE_DARK
+        self.edge_highlight = edge_highlight or UI_ON_BLUE
         self.enabled = True
 
         self._draw(self.fill)
@@ -2068,7 +2103,7 @@ class RoundedButton(tk.Canvas):
                           fill=color, outline=self.border, width=2)
         self.create_text(self.width / 2, (self.height - 4) / 2 + 2,
                           text=self.text, font=self.font,
-                          fill=self.fg if self.enabled else "#7A7A7A")
+                          fill=self.fg if self.enabled else UI_DISABLED_ON)
 
     def _on_release(self, event):
         if not self.enabled:
@@ -2191,7 +2226,7 @@ class App:
             drop_inner,
             text=self._drop_zone_text(),
             bg=DROP_ZONE_BG,
-            fg="#333333",
+            fg=UI_INK,
             justify="center",
             wraplength=300,
         )
@@ -2234,7 +2269,7 @@ class App:
         self.tree.column("name", width=130, minwidth=40, stretch=False)
         self.tree.column("addr", width=180, minwidth=40, stretch=False)
         self.tree.column("status", width=100, minwidth=40, stretch=False)
-        self.tree.tag_configure("error", background=UI_ERROR_BG, foreground="#B30000")
+        self.tree.tag_configure("error", background=UI_ERROR_BG, foreground=UI_ERROR_TEXT)
         self.tree.bind("<<TreeviewSelect>>", self.on_select_row)
         self.tree.bind("<Double-1>", self.on_double_click)
         self.tree.bind("<Button-3>", self.show_tree_context_menu)
@@ -2297,7 +2332,7 @@ class App:
 
         # ---- ログ ----
         self.log = scrolledtext.ScrolledText(
-            root, height=2, state="disabled", background=UI_TINT, foreground="#333333",
+            root, height=2, state="disabled", background=UI_TINT, foreground=UI_INK,
             relief="flat", borderwidth=0, highlightthickness=1,
             highlightbackground=UI_LINE_LIGHT, highlightcolor=UI_LINE_LIGHT,
             font=("Yu Gothic UI", 10))
@@ -2327,8 +2362,6 @@ class App:
                 self.out_var.set(base + new_ext)
         self.out_label.config(text=self._out_label_text())
 
-    ENVELOPE_ICON_COLOR = UI_SUB
-
     def _apply_window_icon(self, root):
         """スクリプトと同じフォルダにある icon.ico をウィンドウ・タスクバーの
         アイコンとして設定する。ファイルが無い/読み込めない場合は何もしない
@@ -2346,7 +2379,7 @@ class App:
         (「UI案Aクール」で使用したシンプルな線画封筒)。"""
         c = self.drop_icon
         c.delete("all")
-        color = self.ENVELOPE_ICON_COLOR
+        color = UI_SUB
 
         canvas_w, canvas_h = 72, 48
         w, h = 56, 38
@@ -2733,7 +2766,7 @@ class App:
         popup = tk.Toplevel(self.root)
         popup.overrideredirect(True)
         popup.attributes("-topmost", True)
-        popup.configure(bg="#fff3e0")
+        popup.configure(bg=UI_STATUS_BG)
 
         lines = raw_value.split("\n") if raw_value else [""]
         n_lines = max(2, len(lines) + 1)
@@ -2741,8 +2774,8 @@ class App:
 
         text_widget = tk.Text(
             popup, wrap="word", bd=0, highlightthickness=1,
-            highlightbackground="#c9c9c9", font=("Yu Gothic UI", 12),
-            bg="#fff3e0", width=min(max_len + 6, 60), height=n_lines,
+            highlightbackground=UI_POPUP_LINE, font=("Yu Gothic UI", 12),
+            bg=UI_STATUS_BG, fg=UI_TEXT, insertbackground=UI_TEXT, width=min(max_len + 6, 60), height=n_lines,
         )
         text_widget.pack(padx=6, pady=6)
         text_widget.insert("1.0", raw_value)
@@ -2795,7 +2828,7 @@ class App:
         popup = tk.Toplevel(self.root)
         popup.overrideredirect(True)
         popup.attributes("-topmost", True)
-        popup.configure(bg="#fffde7")
+        popup.configure(bg=UI_EDIT_BG)
 
         lines = raw_value.split("\n") if raw_value else [""]
         n_lines = max(2, len(lines) + 1)
@@ -2803,8 +2836,8 @@ class App:
 
         text_widget = tk.Text(
             popup, wrap="word", bd=0, highlightthickness=1,
-            highlightbackground="#c9c9c9", font=("Yu Gothic UI", 12),
-            bg="#fffde7", width=min(max_len + 6, 60), height=n_lines,
+            highlightbackground=UI_POPUP_LINE, font=("Yu Gothic UI", 12),
+            bg=UI_EDIT_BG, fg=UI_TEXT, insertbackground=UI_TEXT, width=min(max_len + 6, 60), height=n_lines,
         )
         text_widget.pack(padx=6, pady=6)
         text_widget.insert("1.0", raw_value)
@@ -3028,7 +3061,7 @@ class App:
         ttk.Combobox(mode_row, textvariable=fmt_var, values=list(OUTPUT_FORMAT_LABELS.values()),
                      state="readonly", width=14).pack(side="left", padx=6)
         ttk.Label(dlg, text="※出力様式: Wordが入っていないPCでは「PDF」を選びます(出力様式はプリセットには含まれません)",
-                  foreground="#777777").pack(fill="x", padx=10, pady=(2, 0))
+                  foreground=UI_NOTE).pack(fill="x", padx=10, pady=(2, 0))
 
         # ---- プリセット行(レイアウト種別ごとに表示するプリセットを分ける) ----
         preset_row = ttk.Frame(dlg)
@@ -3444,14 +3477,14 @@ class App:
             text="枠をクリックするたびに「使用/スキップ」が切り替わります。\n"
                  "(例:シールが既に使われている左上だけ飛ばして続きから印刷、など)\n"
                  "※スキップは1枚目のみ有効です。",
-            foreground="#777777", justify="left",
+            foreground=UI_NOTE, justify="left",
         ).pack(side="left", padx=6)
 
         note = ttk.Label(
             dlg,
             text="※A4縦(210×297mm)を前提に、左右余白は自動計算されます。\n"
                  "「OK(保存)」を押すと現在の内容が既定設定として保存され、次回起動時にも使われます。",
-            foreground="#777777", justify="left",
+            foreground=UI_NOTE, justify="left",
         )
         note.pack(fill="x", padx=10, pady=(0, 8))
 
