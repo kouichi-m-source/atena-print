@@ -125,6 +125,8 @@ Windows
 - tkinterdnd2
 - Pillow
 
+`.pyw` を直接実行するときは、`usage_images.py`(「使い方」の説明画像)を同じフォルダに置いてください。
+
 ### ビルド
 
 このプロジェクトではGitHub Actionsを使用してWindows向けEXEを自動ビルドします。
