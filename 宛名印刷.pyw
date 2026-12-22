@@ -47,6 +47,8 @@ import threading
 import subprocess
 import platform
 import shutil
+import tempfile
+import time
 
 import tkinter as tk
 import tkinter.font as tkfont
@@ -418,16 +420,37 @@ BUILTIN_PRESET_ORDER = {
 }
 
 
+# 読み込めなかった設定ファイルを退避もできなかったときは True。
+# このあいだは保存を止めて、元のファイルを上書きしないようにする。
+_settings_save_blocked = False
+
+
+def set_aside_broken_settings(path):
+    """壊れた設定ファイルを別名にして残す。戻り値は退避先(できなければ None)。"""
+    stem, ext = os.path.splitext(path)
+    backup = f"{stem}.broken-{time.strftime('%Y%m%d-%H%M%S')}{ext}"
+    try:
+        os.replace(path, backup)
+    except OSError:
+        return None
+    return backup
+
+
 def load_store():
     """設定ファイルから { current: {...}, presets: {名前: {...}, ...} } を読み込む"""
+    global _settings_save_blocked
+    _settings_save_blocked = False
     migrate_legacy_settings()
     path = get_settings_path()
+    broken = unreadable = False
     store = {"current": dict(DEFAULT_SETTINGS), "presets": {}, "slot_mode": DEFAULT_SLOT_MODE,
              "output_format": DEFAULT_OUTPUT_FORMAT}
     if os.path.exists(path):
         try:
             with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
+            if not isinstance(data, dict):
+                raise ValueError("設定ファイルの形式が違います")
             if isinstance(data, dict) and data.get("output_format") in OUTPUT_FORMAT_EXT:
                 store["output_format"] = data["output_format"]
             if isinstance(data, dict) and "current" in data:
@@ -447,21 +470,54 @@ def load_store():
                         store["current"][k] = data[k]
                 if "envelope_content_top_mm" not in data:
                     store["current"]["envelope_content_top_mm"] = legacy_envelope_top_mm(store["current"])
+        except OSError:
+            # ファイルは壊れていないかもしれないので、そのまま残す
+            unreadable = True
         except Exception:
-            pass
+            broken = True
     # 封筒タイプの既定プリセットが無ければ追加しておく(ユーザーが同名で
     # 保存し直した場合はそちらを優先し、上書きしない)
     for name, preset in _builtin_presets().items():
         if name not in store["presets"]:
             store["presets"][name] = preset
+
+    # "load_warning" は起動時に一度表示するだけの文章(App が取り出すので保存されない)
+    backup = set_aside_broken_settings(path) if broken else None
+    if backup:
+        store["load_warning"] = (
+            "設定ファイルが壊れていたため、初期設定で起動しました。\n"
+            f"元のファイルは次の名前で残しています。\n{backup}")
+        try:
+            save_store(store)
+        except OSError:
+            pass
+    elif broken or unreadable:
+        _settings_save_blocked = True
+        store["load_warning"] = (
+            "設定ファイルを読み込めなかったため、初期設定で起動しました。\n"
+            "元のファイルを守るため、今回は設定を保存しません。\n"
+            f"{path}")
     return store
 
 
 def save_store(store):
+    """一時ファイルに書き終えてから入れ替える(途中で失敗しても元のファイルは残る)。"""
+    if _settings_save_blocked:
+        raise OSError("起動時に設定ファイルを読み込めなかったため、保存を止めています")
     path = get_settings_path()
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(store, f, ensure_ascii=False, indent=2)
+    folder = os.path.dirname(path)
+    os.makedirs(folder, exist_ok=True)
+    data = {k: v for k, v in store.items() if k != "load_warning"}
+    fd, tmp = tempfile.mkstemp(prefix=SETTINGS_FILENAME + ".", suffix=".tmp", dir=folder)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
 
 
 # ==================================================================
@@ -2040,6 +2096,9 @@ class App:
         root.after(100, lambda: apply_title_bar_color(root))
 
         self.store = load_store()
+        load_warning = self.store.pop("load_warning", None)
+        if load_warning:
+            root.after(300, lambda: messagebox.showwarning("設定ファイル", load_warning, parent=root))
         self.settings = dict(self.store["current"])
         self.slot_mode = self.store.get("slot_mode", DEFAULT_SLOT_MODE)
         if self.slot_mode not in SLOT_KEYS_BY_MODE:
