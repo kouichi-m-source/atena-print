@@ -34,20 +34,13 @@ jobs:
       - name: Build EXE
         shell: cmd
         run: |
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --name "宛名印刷" --icon "icon.ico" --add-data "icon.ico;." --collect-all tkinterdnd2 --hidden-import xlrd --hidden-import openpyxl --hidden-import reportlab.pdfbase.cidfonts --hidden-import reportlab.pdfbase.ttfonts "宛名印刷.pyw"
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name "宛名印刷" --icon "icon.ico" --add-data "icon.ico;." --collect-all tkinterdnd2 --hidden-import xlrd --hidden-import openpyxl --hidden-import reportlab.pdfbase.cidfonts --hidden-import reportlab.pdfbase.ttfonts "宛名印刷.pyw"
 
-      - name: Check build output
-        shell: pwsh
-        run: |
-          foreach ($p in "dist/宛名印刷/宛名印刷.exe", "dist/宛名印刷/_internal/icon.ico") {
-            if (-not (Test-Path $p)) { throw "missing: $p" }
-          }
-
-      - name: Upload app folder
+      - name: Upload EXE
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: 宛名印刷-windows
-          path: dist/宛名印刷/
+          path: dist/宛名印刷.exe
 
   # ここから下は「v1.0.1」のようなタグを push したときだけ実行される。
   release:
@@ -55,24 +48,24 @@ jobs:
     needs: build
     runs-on: windows-latest
     permissions:
-      contents: write  # Releases へ zip を添付するために必要(このジョブだけ)
+      contents: write  # Releases へ exe を添付するために必要(このジョブだけ)
 
     steps:
-      - name: Download app folder
+      - name: Download EXE
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: 宛名印刷-windows
-          path: dist/atena-print
+          path: dist
 
       # Releases の添付ファイル名は、日本語だと文字が置き換わることがあるため、
-      # 英数字の名前(atena-print-タグ名.zip。例: atena-print-v1.0.1.zip)にする。
-      - name: Make ZIP for release
-        shell: pwsh
+      # 英数字の名前(atena-print-タグ名.exe。例: atena-print-v1.0.1.exe)にコピーして添付する。
+      - name: Rename EXE for release
+        shell: cmd
         run: |
-          Compress-Archive -Path dist/atena-print -DestinationPath "dist/atena-print-$env:GITHUB_REF_NAME.zip"
+          copy "dist\宛名印刷.exe" "dist\atena-print-%GITHUB_REF_NAME%.exe"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
-          files: dist/atena-print-${{ github.ref_name }}.zip
+          files: dist/atena-print-${{ github.ref_name }}.exe
           generate_release_notes: true
