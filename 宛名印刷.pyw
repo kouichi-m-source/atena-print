@@ -446,7 +446,7 @@ def load_store():
     path = get_settings_path()
     broken = unreadable = False
     store = {"current": dict(DEFAULT_SETTINGS), "presets": {}, "slot_mode": DEFAULT_SLOT_MODE,
-             "output_format": DEFAULT_OUTPUT_FORMAT}
+             "output_format": DEFAULT_OUTPUT_FORMAT, "theme": DEFAULT_THEME}
     if os.path.exists(path):
         try:
             with open(path, "r", encoding="utf-8") as f:
@@ -455,6 +455,8 @@ def load_store():
                 raise ValueError("設定ファイルの形式が違います")
             if isinstance(data, dict) and data.get("output_format") in OUTPUT_FORMAT_EXT:
                 store["output_format"] = data["output_format"]
+            if data.get("theme") in THEMES:
+                store["theme"] = data["theme"]
             if isinstance(data, dict) and "current" in data:
                 for k in DEFAULT_SETTINGS:
                     if k in data["current"]:
@@ -1817,8 +1819,148 @@ THEMES = {
         UI_EDIT_BG="#FFFDE7",     # 一覧を直接直す小窓
         UI_POPUP_LINE="#C9C9C9",
     ),
+    "midnight": dict(
+        UI_BLUE="#7C98FF",
+        UI_BLUE_DARK="#6A86F0",
+        UI_BLUE_PRESS="#5874DC",
+        UI_BLUE_TEXT="#9DB2FF",
+        UI_ON_BLUE="#10131C",
+        UI_BLUE_PALE="#2E3F6B",
+        UI_PALE_PRESS="#384C80",
+        UI_WHITE="#1C2433",
+        UI_PAGE="#141A26",
+        UI_TINT="#26314A",
+        UI_MIST_DARK="#2B3A5E",
+        UI_MIST_HOVER="#354874",
+        UI_MIST_PRESS="#405689",
+        UI_MIST_SHINE="#46557F",
+        UI_TEXT="#E8EDF7",
+        UI_INK="#DCE3F2",
+        UI_SUB="#B4BED2",
+        UI_NOTE="#97A2B8",
+        UI_LINE="#56627C",
+        UI_LINE_LIGHT="#39445C",
+        UI_DISABLED_TEXT="#6C768C",
+        UI_DISABLED_BG="#333C50",
+        UI_DISABLED_ON="#8A93A8",
+        UI_HEADING_ACTIVE="#303C58",
+        UI_SCROLL="#3A4766",
+        UI_SCROLL_ACTIVE="#4B5A80",
+        UI_ERROR_BG="#4A2329",
+        UI_ERROR_TEXT="#FFA8A8",
+        UI_STATUS_BG="#4A3A24",
+        UI_EDIT_BG="#3D3A22",
+        UI_POPUP_LINE="#5A6478",
+    ),
+    "graphite": dict(
+        UI_BLUE="#E0A84E",
+        UI_BLUE_DARK="#CB963F",
+        UI_BLUE_PRESS="#B48434",
+        UI_BLUE_TEXT="#EDBE70",
+        UI_ON_BLUE="#1B1B1D",
+        UI_BLUE_PALE="#4A3F2A",
+        UI_PALE_PRESS="#574A31",
+        UI_WHITE="#242427",
+        UI_PAGE="#1B1B1D",
+        UI_TINT="#303034",
+        UI_MIST_DARK="#3D3527",
+        UI_MIST_HOVER="#4A402E",
+        UI_MIST_PRESS="#574A35",
+        UI_MIST_SHINE="#55555C",
+        UI_TEXT="#ECECEC",
+        UI_INK="#E0E0E0",
+        UI_SUB="#BDBDBD",
+        UI_NOTE="#A0A0A0",
+        UI_LINE="#66666B",
+        UI_LINE_LIGHT="#44444A",
+        UI_DISABLED_TEXT="#77777C",
+        UI_DISABLED_BG="#3A3A3E",
+        UI_DISABLED_ON="#929297",
+        UI_HEADING_ACTIVE="#3A3A3F",
+        UI_SCROLL="#45454B",
+        UI_SCROLL_ACTIVE="#5A5A61",
+        UI_ERROR_BG="#4A2628",
+        UI_ERROR_TEXT="#FFA8A8",
+        UI_STATUS_BG="#4A3A24",
+        UI_EDIT_BG="#3D3A22",
+        UI_POPUP_LINE="#66666B",
+    ),
+    "matcha": dict(
+        UI_BLUE="#55732F",
+        UI_BLUE_DARK="#486327",
+        UI_BLUE_PRESS="#3C5420",
+        UI_BLUE_TEXT="#4A6628",
+        UI_ON_BLUE="#FFFFFF",
+        UI_BLUE_PALE="#E8F0D6",
+        UI_PALE_PRESS="#D9E5BF",
+        UI_WHITE="#FFFFFF",
+        UI_PAGE="#F4F6EC",
+        UI_TINT="#E4EAD3",
+        UI_MIST_DARK="#D3DEB8",
+        UI_MIST_HOVER="#C7D5A6",
+        UI_MIST_PRESS="#BACB94",
+        UI_MIST_SHINE="#FFFFFF",
+        UI_TEXT="#23261C",
+        UI_INK="#333829",
+        UI_SUB="#4F5542",
+        UI_NOTE="#676C59",
+        UI_LINE="#8C917C",
+        UI_LINE_LIGHT="#CBD0BC",
+        UI_DISABLED_TEXT="#8D9180",
+        UI_DISABLED_BG="#CCCFC2",
+        UI_DISABLED_ON="#74776A",
+        UI_HEADING_ACTIVE="#DDE1CF",
+        UI_SCROLL="#C9D1B2",
+        UI_SCROLL_ACTIVE="#B4BD9C",
+        UI_ERROR_BG="#FDEEEE",
+        UI_ERROR_TEXT="#B30000",
+        UI_STATUS_BG="#FFF3E0",
+        UI_EDIT_BG="#FFFDE7",
+        UI_POPUP_LINE="#C9C9C9",
+    ),
+    "sakura": dict(
+        UI_BLUE="#B8436A",
+        UI_BLUE_DARK="#A33A5D",
+        UI_BLUE_PRESS="#8E3251",
+        UI_BLUE_TEXT="#A8375D",
+        UI_ON_BLUE="#FFFFFF",
+        UI_BLUE_PALE="#FCE6ED",
+        UI_PALE_PRESS="#F8D3DF",
+        UI_WHITE="#FFFFFF",
+        UI_PAGE="#FFF4F6",
+        UI_TINT="#F8E1E7",
+        UI_MIST_DARK="#F7CEDA",
+        UI_MIST_HOVER="#F3BFCE",
+        UI_MIST_PRESS="#EEB0C2",
+        UI_MIST_SHINE="#FFFFFF",
+        UI_TEXT="#2A1F22",
+        UI_INK="#3B2D31",
+        UI_SUB="#5C494F",
+        UI_NOTE="#806C72",
+        UI_LINE="#997F86",
+        UI_LINE_LIGHT="#DCC8CD",
+        UI_DISABLED_TEXT="#9B878D",
+        UI_DISABLED_BG="#D8CCCF",
+        UI_DISABLED_ON="#7D6F73",
+        UI_HEADING_ACTIVE="#F0D5DD",
+        UI_SCROLL="#E8C3CF",
+        UI_SCROLL_ACTIVE="#D9AAB9",
+        UI_ERROR_BG="#FDE9E9",
+        UI_ERROR_TEXT="#B30000",
+        UI_STATUS_BG="#FFF3E0",
+        UI_EDIT_BG="#FFFDE7",
+        UI_POPUP_LINE="#C9C9C9",
+    ),
 }
 DEFAULT_THEME = "mist"
+# 選択欄に表示する名前(表示順)
+THEME_LABELS = {
+    "mist": "ミストブルー",
+    "midnight": "ミッドナイトミスト",
+    "graphite": "グラファイト琥珀",
+    "matcha": "抹茶ミルク",
+    "sakura": "さくらミルク",
+}
 
 
 def set_theme(key):
@@ -1840,6 +1982,19 @@ def apply_ui_style(root):
     family = "Yu Gothic UI"
     root.configure(background=UI_PAGE)
     root.option_add("*Toplevel.background", UI_PAGE)
+    # ttk ではない部品(名前の入力画面、右クリックメニュー、選択肢の一覧)の色
+    for kind, bg in (("Frame", UI_PAGE), ("Label", UI_PAGE), ("Button", UI_WHITE),
+                     ("Entry", UI_WHITE), ("Menu", UI_WHITE), ("TCombobox*Listbox", UI_WHITE)):
+        root.option_add(f"*{kind}.background", bg)
+        if kind != "Frame":
+            root.option_add(f"*{kind}.foreground", UI_TEXT)
+    for kind in ("Menu", "TCombobox*Listbox"):
+        root.option_add(f"*{kind}.selectBackground", UI_BLUE_PALE)
+        root.option_add(f"*{kind}.selectForeground", UI_TEXT)
+    root.option_add("*Menu.activeBackground", UI_BLUE_PALE)
+    root.option_add("*Menu.activeForeground", UI_TEXT)
+    root.option_add("*Menu.selectColor", UI_TEXT)
+    root.option_add("*Entry.insertBackground", UI_TEXT)
     style.configure(".", background=UI_PAGE, foreground=UI_TEXT, font=(family, 10),
                     bordercolor=UI_LINE, lightcolor=UI_WHITE, darkcolor=UI_WHITE,
                     troughcolor=UI_TINT, focuscolor=UI_BLUE)
@@ -1863,9 +2018,10 @@ def apply_ui_style(root):
                     relief="flat", borderwidth=1, bordercolor=UI_LINE_LIGHT,
                     padding=(6, 6), font=(family, 10, "bold"))
     style.map("Treeview.Heading", background=[("active", UI_HEADING_ACTIVE)])
-    style.configure("TEntry", fieldbackground=UI_WHITE, bordercolor=UI_LINE, padding=4)
+    style.configure("TEntry", fieldbackground=UI_WHITE, foreground=UI_TEXT,
+                    insertcolor=UI_TEXT, bordercolor=UI_LINE, padding=4)
     style.configure("TCombobox", fieldbackground=UI_WHITE, background=UI_WHITE,
-                    bordercolor=UI_LINE, arrowcolor=UI_BLUE_TEXT, padding=4)
+                    foreground=UI_TEXT, bordercolor=UI_LINE, arrowcolor=UI_BLUE_TEXT, padding=4)
     style.map("TCombobox", fieldbackground=[("readonly", UI_WHITE)],
               selectbackground=[("readonly", UI_WHITE)],
               selectforeground=[("readonly", UI_TEXT)])
@@ -2133,6 +2289,9 @@ class App:
         root.after(100, lambda: apply_title_bar_color(root))
 
         self.store = load_store()
+        # 色は部品を作る前に決める(テーマの変更は次回の起動から反映)
+        set_theme(self.store["theme"])
+        apply_ui_style(root)
         load_warning = self.store.pop("load_warning", None)
         if load_warning:
             root.after(300, lambda: messagebox.showwarning("設定ファイル", load_warning, parent=root))
@@ -2322,8 +2481,16 @@ class App:
 
         frm_out = ttk.Frame(bottom_row)
         frm_out.grid(row=0, column=2, sticky="ew", padx=(16, 0))
-        self.out_label = ttk.Label(frm_out, text=self._out_label_text())
-        self.out_label.pack(anchor="w")
+        head_row = ttk.Frame(frm_out)
+        head_row.pack(fill="x")
+        self.out_label = ttk.Label(head_row, text=self._out_label_text())
+        self.out_label.pack(side="left", anchor="s")
+        self.theme_var = tk.StringVar(value=THEME_LABELS[self.store["theme"]])
+        theme_combo = ttk.Combobox(head_row, textvariable=self.theme_var,
+                                   values=list(THEME_LABELS.values()), state="readonly", width=18)
+        theme_combo.pack(side="right")
+        theme_combo.bind("<<ComboboxSelected>>", self.on_theme_selected)
+        ttk.Label(head_row, text="テーマ:").pack(side="right", padx=(0, 6))
         row_out = ttk.Frame(frm_out)
         row_out.pack(fill="x", pady=(2, 0))
         self.out_var = tk.StringVar(value=default_output_path(self.output_format))
@@ -2422,6 +2589,20 @@ class App:
             self.slot_menu.tk_popup(x_root, y_root)
         finally:
             self.slot_menu.grab_release()
+
+    def on_theme_selected(self, event=None):
+        """テーマの選択を保存する。色は次回の起動から変わる。"""
+        label = self.theme_var.get()
+        key = next(k for k, v in THEME_LABELS.items() if v == label)
+        if key == self.store.get("theme"):
+            return
+        self.store["theme"] = key
+        try:
+            save_store(self.store)
+        except Exception as e:
+            self.log_write(f"[注意] テーマを保存できませんでした: {e}")
+            return
+        self.log_write(f"テーマを「{label}」にしました。次回の起動から反映されます。")
 
     def on_slot_mode_selected(self):
         new_mode = self.slot_mode_var.get()
@@ -3682,7 +3863,6 @@ def main():
             DND_AVAILABLE = False
     if root is None:
         root = tk.Tk()
-    apply_ui_style(root)
     App(root)
     root.mainloop()
 
