@@ -136,6 +136,7 @@ USAGE_TEXT = """\
  ・クリア … 読み込んだ一覧を空にする
  ・用紙設定... … 文字の設定(フォント・サイズ・氏名/住所の配置)、シール(または封筒・印刷枠)の設定を変更
    (名前を付けてプリセット保存できます。封筒サイズにも対応)
+ ・テーマ … 画面の配色を、名前と簡易モックを見て選ぶ(すぐに切り替わり、作業中の内容はそのまま)
  ・使い方 … この説明を表示
 
 ■ 一覧表示の見方と修正
@@ -1964,11 +1965,35 @@ THEME_LABELS = {
 
 
 def set_theme(key):
-    """テーマの色を UI_〜 の名前で使えるようにする(起動時に1回だけ呼ぶ)。"""
+    """テーマの色を UI_〜 の名前で使えるようにする(起動時と、テーマの切り替え時に呼ぶ)。"""
     globals().update(THEMES.get(key, THEMES[DEFAULT_THEME]))
 
 
 set_theme(DEFAULT_THEME)
+
+
+def draw_theme_mock(canvas, colors, x, y):
+    """テーマ選択の小窓に出す、画面の簡易モック(200×130)。そのテーマの色で描く。"""
+    def box(x1, y1, x2, y2, fill, outline=""):
+        canvas.create_rectangle(x + x1, y + y1, x + x2, y + y2, fill=fill, outline=outline)
+
+    box(0, 0, 200, 130, colors["UI_PAGE"], colors["UI_LINE"])
+    box(0, 0, 201, 14, colors["UI_BLUE"])                      # タイトルバー
+    box(8, 5, 52, 9, colors["UI_ON_BLUE"])
+    for left in (8, 46, 84):                                    # ボタン
+        box(left, 20, left + 32, 33, colors["UI_MIST_DARK"])
+        box(left + 7, 25, left + 25, 28, colors["UI_BLUE_TEXT"])
+    box(8, 39, 134, 94, colors["UI_WHITE"], colors["UI_LINE_LIGHT"])   # 一覧
+    box(9, 40, 134, 51, colors["UI_TINT"])
+    box(9, 64, 134, 76, colors["UI_BLUE_PALE"])                 # 選択行
+    for top in (44, 56, 68, 82):
+        box(14, top, 40, top + 3, colors["UI_TEXT"])
+        box(50, top, 120, top + 3, colors["UI_SUB"])
+    box(140, 39, 192, 94, colors["UI_TINT"], colors["UI_SUB"])  # ドロップ枠
+    box(154, 58, 178, 74, "", colors["UI_SUB"])
+    box(58, 100, 142, 116, colors["UI_BLUE"], colors["UI_BLUE_DARK"])  # 宛名印刷ボタン
+    box(84, 106, 116, 110, colors["UI_ON_BLUE"])
+    box(8, 120, 192, 126, colors["UI_TINT"])                    # ログ
 
 
 def apply_ui_style(root):
@@ -2289,7 +2314,7 @@ class App:
         root.after(100, lambda: apply_title_bar_color(root))
 
         self.store = load_store()
-        # 色は部品を作る前に決める(テーマの変更は次回の起動から反映)
+        # 色は部品を作る前に決める(テーマを切り替えたときは画面を作り直す)
         set_theme(self.store["theme"])
         apply_ui_style(root)
         load_warning = self.store.pop("load_warning", None)
@@ -2309,6 +2334,17 @@ class App:
         self.skip_slots = set()  # スキップする枠(0始まりの通し番号。1枚目のみ有効)
         self.row_to_ref = {}
         self.edit_popup = None
+        self.busy = 0  # 読み込み・出力中の処理の数(この間はテーマを切り替えない)
+        self.out_var = tk.StringVar(value=default_output_path(self.output_format))
+
+        self._build_ui()
+        self.draw_drop_icon()
+        self.reload_default()
+
+    def _build_ui(self):
+        """画面の部品を作る。テーマを切り替えたときは、部品を消してもう一度呼ぶ。
+        読み込んだデータなどは self に持っているので、ここでは初期化しない。"""
+        root = self.root
 
         # ---- ボタン行 ----
         btn_row = ttk.Frame(root)
@@ -2318,6 +2354,7 @@ class App:
         new_button(btn_row, "宛名データ入れ読込", self.reload_default_with_prompt).pack(side="left", padx=(0, 6))
         new_button(btn_row, "クリア", self.clear_files).pack(side="left", padx=(0, 6))
         new_button(btn_row, "使い方", self.show_usage).pack(side="right")
+        new_button(btn_row, "テーマ", self.open_theme_picker).pack(side="right", padx=(0, 6))
         new_button(btn_row, "用紙設定...", self.open_paper_settings).pack(side="right", padx=(0, 6))
         self.count_label = ttk.Label(btn_row, text="0件のファイル")
         self.count_label.pack(side="right", padx=(0, 10))
@@ -2485,15 +2522,8 @@ class App:
         head_row.pack(fill="x")
         self.out_label = ttk.Label(head_row, text=self._out_label_text())
         self.out_label.pack(side="left", anchor="s")
-        self.theme_var = tk.StringVar(value=THEME_LABELS[self.store["theme"]])
-        theme_combo = ttk.Combobox(head_row, textvariable=self.theme_var,
-                                   values=list(THEME_LABELS.values()), state="readonly", width=18)
-        theme_combo.pack(side="right")
-        theme_combo.bind("<<ComboboxSelected>>", self.on_theme_selected)
-        ttk.Label(head_row, text="テーマ:").pack(side="right", padx=(0, 6))
         row_out = ttk.Frame(frm_out)
         row_out.pack(fill="x", pady=(2, 0))
-        self.out_var = tk.StringVar(value=default_output_path(self.output_format))
         ttk.Entry(row_out, textvariable=self.out_var).pack(side="left", fill="x", expand=True)
         new_button(row_out, "参照...", self.browse_output, small=True).pack(side="left", padx=(6, 0))
 
@@ -2504,9 +2534,6 @@ class App:
             highlightbackground=UI_LINE_LIGHT, highlightcolor=UI_LINE_LIGHT,
             font=("Yu Gothic UI", 10))
         self.log.pack(fill="x", padx=10, pady=(0, 10))
-
-        self.draw_drop_icon()
-        self.reload_default()
 
     def _out_label_text(self):
         return f"出力ファイル({DEFAULT_OUTPUT_BASENAME}{OUTPUT_FORMAT_EXT[self.output_format]}):"
@@ -2590,19 +2617,97 @@ class App:
         finally:
             self.slot_menu.grab_release()
 
-    def on_theme_selected(self, event=None):
-        """テーマの選択を保存する。色は次回の起動から変わる。"""
-        label = self.theme_var.get()
-        key = next(k for k, v in THEME_LABELS.items() if v == label)
-        if key == self.store.get("theme"):
+    # -------------------- テーマ --------------------
+    def open_theme_picker(self):
+        """テーマを、名前と画面の簡易モックから選ぶ小窓を開く。"""
+        if self.busy:
+            messagebox.showinfo("テーマ", "読み込み・出力が終わってから切り替えてください。", parent=self.root)
             return
+        self.cancel_edit()
+        dlg = tk.Toplevel(self.root)
+        dlg.title("テーマ選択")
+        dlg.resizable(False, False)
+        dlg.transient(self.root)
+        body = ttk.Frame(dlg, padding=10)
+        body.pack()
+
+        def choose(key):
+            dlg.destroy()
+            self.apply_theme(key)
+
+        current = self.store.get("theme", DEFAULT_THEME)
+        for i, (key, label) in enumerate(THEME_LABELS.items()):
+            card = tk.Canvas(body, width=216, height=166, background=UI_PAGE, cursor="hand2",
+                             takefocus=True, highlightthickness=2,
+                             highlightbackground=UI_PAGE, highlightcolor=UI_BLUE_TEXT)
+            card.grid(row=i // 3, column=i % 3, padx=4, pady=4)
+            draw_theme_mock(card, THEMES[key], 10, 8)
+            if key == current:
+                card.create_rectangle(6, 4, 214, 142, outline=UI_BLUE_TEXT, width=3)
+            card.create_text(110, 156, text=("✓ " if key == current else "") + label,
+                             fill=UI_TEXT, font=("Yu Gothic UI", 10, "bold"))
+            card.bind("<ButtonRelease-1>", lambda e, k=key: choose(k))
+            card.bind("<Return>", lambda e, k=key: choose(k))
+            card.bind("<space>", lambda e, k=key: choose(k))
+            if key == current:
+                card.focus_set()
+
+        dlg.bind("<Escape>", lambda e: dlg.destroy())
+        dlg.update_idletasks()
+        x = self.root.winfo_rootx() + (self.root.winfo_width() - dlg.winfo_reqwidth()) // 2
+        y = self.root.winfo_rooty() + 70
+        dlg.geometry(f"+{max(0, x)}+{max(0, y)}")
+        try:
+            dlg.grab_set()
+        except tk.TclError:
+            pass
+
+    def apply_theme(self, key):
+        """テーマを保存し、作業中の内容を引き継いで画面をすぐに作り直す。"""
+        if key not in THEMES or key == self.store.get("theme"):
+            return
+        self.cancel_edit()
         self.store["theme"] = key
+        save_error = None
         try:
             save_store(self.store)
         except Exception as e:
-            self.log_write(f"[注意] テーマを保存できませんでした: {e}")
-            return
-        self.log_write(f"テーマを「{label}」にしました。次回の起動から反映されます。")
+            save_error = e
+
+        # 部品の側にしかない状態を控える
+        log_text = self.log.get("1.0", "end-1c")
+        count_text = self.count_label.cget("text")
+        widths = {c: self.tree.column(c, "width") for c in self.tree["columns"]}
+        rows = self.tree.get_children()
+        selected = [rows.index(r) for r in self.tree.selection()]
+        xview, yview = self.tree.xview()[0], self.tree.yview()[0]
+
+        for child in self.root.winfo_children():
+            child.destroy()
+        set_theme(key)
+        apply_ui_style(self.root)
+        self._build_ui()
+        self.draw_drop_icon()
+        apply_title_bar_color(self.root)
+
+        self.count_label.configure(text=count_text)
+        self.log.configure(state="normal")
+        self.log.insert("end", log_text + ("\n" if log_text else ""))
+        self.log.see("end")
+        self.log.configure(state="disabled")
+        for column, width in widths.items():
+            self.tree.column(column, width=width)
+        self._render_tree()
+        rows = self.tree.get_children()
+        self.tree.selection_set([rows[i] for i in selected if i < len(rows)])
+        self.root.update_idletasks()
+        self.tree.xview_moveto(xview)
+        self.tree.yview_moveto(yview)
+
+        if save_error:
+            self.log_write(f"[注意] テーマを保存できませんでした(次回の起動には反映されません): {save_error}")
+        else:
+            self.log_write(f"テーマを「{THEME_LABELS[key]}」にしました。")
 
     def on_slot_mode_selected(self):
         new_mode = self.slot_mode_var.get()
@@ -2890,6 +2995,7 @@ class App:
     def refresh_preview(self):
         self.count_label.configure(text=f"{len(self.files)}件のファイル")
         self.run_btn.set_enabled(False)
+        self.busy += 1
         thread = threading.Thread(target=self._extract_preview, daemon=True)
         thread.start()
 
@@ -2903,6 +3009,7 @@ class App:
                 self.log_write(f"[エラー] {os.path.basename(f)}: {e}")
 
         def _apply():
+            self.busy -= 1
             self.records = records
             self._render_tree()
             self.run_btn.set_enabled(True)
@@ -3738,6 +3845,7 @@ class App:
             return
 
         self.run_btn.set_enabled(False)
+        self.busy += 1
         thread = threading.Thread(target=self._build, args=(out_path,), daemon=True)
         thread.start()
 
@@ -3794,6 +3902,7 @@ class App:
                 done_msg += "\n(PDFは「拡大/縮小なし(実際のサイズ)」で印刷してください)"
 
             def _done():
+                self.busy -= 1
                 self.run_btn.set_enabled(True)
                 messagebox.showinfo("完了", done_msg)
                 self.open_file(out_file)
@@ -3803,8 +3912,12 @@ class App:
             # lambdaは後から実行されるが、except節を出ると変数 e は消えるため、文字列にして渡す
             err_text = str(e)
             self.log_write(f"[エラー] 処理中に問題が発生しました: {err_text}")
-            self.root.after(0, lambda: messagebox.showerror("エラー", f"処理中に問題が発生しました:\n{err_text}"))
-            self.root.after(0, lambda: self.run_btn.set_enabled(True))
+
+            def _failed():
+                self.busy -= 1
+                self.run_btn.set_enabled(True)
+                messagebox.showerror("エラー", f"処理中に問題が発生しました:\n{err_text}")
+            self.root.after(0, _failed)
 
     def open_file(self, path):
         try:
