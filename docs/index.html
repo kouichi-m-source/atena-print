@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>宛名印刷 ダウンロード</title>
+<meta name="claude:search" content="Windows向け宛名印刷ソフト「宛名印刷(アテナプリント)」のダウンロードページ。最新版の配布ページへのリンク、以前の版からの乗り換え手順、READMEの全文を1画面で読めます。">
+<style>
+:root{--page:#F1F5FF;--card:#fff;--text:#1A1A1A;--line:#CFDCFF;--blue:#3460FB;--on:#fff;--link:#2F57E0;--tint:#E3EAF8}
+@media (prefers-color-scheme:dark){:root{--page:#141A26;--card:#1C2433;--text:#E8EDF7;--line:#39445C;--blue:#7C98FF;--on:#10131C;--link:#9DB2FF;--tint:#26314A}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--page);color:var(--text);font:15px/1.7 "Yu Gothic UI","Hiragino Sans","Noto Sans JP",sans-serif;overflow-wrap:anywhere}
+.wrap{height:100%;max-width:1280px;margin:0 auto;padding:16px 24px;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px}
+header{grid-column:1/-1;text-align:center}
+header img{width:72px;height:72px;display:block;margin:0 auto}
+h1{margin:0;font-size:1.5rem}
+header p{margin:0 0 8px}
+.dl{display:inline-block;background:var(--blue);color:var(--on);font-weight:700;text-decoration:none;padding:10px 32px;border-radius:8px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto;padding:4px 20px 12px;min-height:0}
+.old{border:2px solid var(--blue)}
+h2{font-size:1.15rem}h3{font-size:1rem;margin-bottom:0}a{color:var(--link)}ul,ol{padding-left:1.3em}
+code{background:var(--tint);border-radius:4px;padding:0 4px}
+.shot{width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+@media (max-width:760px){html,body{height:auto}.wrap{display:block;height:auto;padding:12px}section{margin-top:12px;max-height:70vh}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<img src="icon.png" alt="宛名印刷のアイコン">
+<h1>宛名印刷</h1>
+<p>Excelの「受注業務連絡票」から、宛名ラベルと封筒を作るWindows用ソフト</p>
+<a class="dl" href="https://github.com/kouichi-m-source/atena-print/releases/latest">最新版をダウンロード</a>
+</header>
+<section class="old" tabindex="0" aria-label="以前のバージョンを使用していた方へ">
+<h2>以前のバージョンを使用していた方へ</h2>
+<h3>アプリを置き換えるだけで、設定は引き継がれます</h3>
+<p>古いアプリを捨てて、新しいexeを<strong>同じ場所</strong>に置いてください。同じ場所に <code>atena_seal_settings.json</code> がある場合は、消さないでください。</p>
+<h3>受注業務連絡票を入れるフォルダの名前が変わりました</h3>
+<ol>
+<li>以前の「入力受注業務連絡票」フォルダに残したいExcelがあれば、別の場所へ移します。</li>
+<li>以前のフォルダを削除します。</li>
+<li>アプリの「宛名データ入れ読込」を押し、「はい」を選ぶと「宛名データ入れ」フォルダができます。</li>
+</ol>
+</section>
+<section tabindex="0" aria-label="README">
+<h1>アテナプリント</h1>
+<img class="shot" src="main.png" alt="宛名印刷のメイン画面(宛名は見本)">
+<p>Windows向けの宛名印刷ソフトです。</p>
+<p>Excel形式の「受注業務連絡票」を読み込み、宛名情報を確認・編集したうえで、宛名ラベルや封筒用の印刷データを作成できます。</p>
+<p>本アプリは特殊な様式のExcelからの情報拾い上げを目的としているため別様式Excelからの仕様を行いたい場合はコードをコピーし各自独自のリポジトリを作成し変更してください。</p>
+<h2>主な機能</h2>
+<ul>
+<li>Excelファイル（<code>.xlsx</code> / <code>.xlsm</code> / <code>.xls</code>）から宛名情報を読み込み</li>
+<li>複数のExcelファイル・フォルダをまとめて読み込み</li>
+<li>ドラッグ＆ドロップによるファイル・フォルダの追加</li>
+<li>読み込んだ氏名・住所の一覧表示</li>
+<li>氏名・住所の編集</li>
+<li>印刷前のプレビュー</li>
+<li>宛名ラベルのレイアウト設定</li>
+<li>封筒用のレイアウト設定</li>
+<li>フォント・文字サイズ・氏名・住所の配置設定</li>
+<li>用紙設定のプリセット保存</li>
+<li>画面のテーマを5種類から選択</li>
+<li>Word(.docx)またはPDFのファイルを作成して自動的に開く(Officeが入っていないPCでは、PDFを選べます)</li>
+<li>受注業務連絡票（OZ-151～156）の読み取りに対応</li>
+</ul>
+<h2>ダウンロード</h2>
+<p>最新版は <strong><a href="https://github.com/kouichi-m-source/atena-print/releases/latest">Releases の最新版</a></strong> からダウンロードできます。</p>
+<p>「Assets」にある <code>atena-print-V1.1.3.exe</code>(版番号つきの名前)をダウンロードしてください。インストールは不要で、そのまま起動できます。</p>
+<p>※現在の公開版：V1.1.3</p>
+<h2>以前のバージョンを使用していた方へ</h2>
+<ul>
+<li><strong>設定は引き継がれます。</strong> 古いアプリを捨てて、新しいexeを同じ場所に置いてください。同じ場所に <code>atena_seal_settings.json</code> がある場合は、消さないでください。</li>
+<li><strong>受注業務連絡票を入れるフォルダの名前が「宛名データ入れ」に変わりました(V1.1.0から)。</strong> 以前の「入力受注業務連絡票」フォルダは削除し、アプリの「宛名データ入れ読込」で作り直してください。残したいExcelは、削除する前に移してください。</li>
+</ul>
+<h2>使い方</h2>
+<h3>1. Excelデータを用意する</h3>
+<p>「受注業務連絡票」のExcelファイルを用意します。</p>
+<p>対応形式：</p>
+<ul>
+<li><code>.xlsx</code></li>
+<li><code>.xlsm</code></li>
+<li><code>.xls</code></li>
+</ul>
+<h3>2. ファイルを読み込む</h3>
+<p>次のいずれかの方法でExcelファイルを読み込みます。</p>
+<h4>宛名データ入れを使用する場合</h4>
+<p>「宛名データ入れ読込」を押し、確認で「はい」を選ぶと、アプリと同じ場所に</p>
+<p><code>宛名データ入れ</code></p>
+<p>フォルダが作成されます。</p>
+<p>そのフォルダにExcelファイルを入れ、もう一度「宛名データ入れ読込」を押します。</p>
+<h4>ファイル・フォルダを直接追加する場合</h4>
+<p>右側のドラッグ＆ドロップ欄にExcelファイルまたはフォルダをドラッグ＆ドロップできます。</p>
+<p>また、「ファイル読込」「フォルダごと読込」から指定することもできます。</p>
+<h3>3. データを確認・編集する</h3>
+<p>読み込まれた宛名データを一覧で確認します。</p>
+<p>必要に応じて、一覧内の「氏名」「住所」をダブルクリックして編集できます。</p>
+<h3>4. 用紙を設定する</h3>
+<p>「用紙設定...」から、以下の設定を変更できます。</p>
+<ul>
+<li>出力様式(Word / PDF。レイアウト種別の右隣)</li>
+<li>フォント</li>
+<li>文字サイズ</li>
+<li>氏名・住所の配置</li>
+<li>宛名シールの設定</li>
+<li>封筒の設定</li>
+<li>印刷枠の設定</li>
+</ul>
+<p>設定はプリセットとして保存できます。ただし、「出力様式」はこのPC共通の設定で、プリセットには含まれません。</p>
+<p>設定・プリセットは、このPCのユーザー領域(<code>%APPDATA%\宛名印刷\</code>、通常は <code>C:\Users\&lt;ユーザー名&gt;\AppData\Roaming\宛名印刷\</code>)の <code>atena_seal_settings.json</code> に保存されます。アプリ本体を同じPC内で別の場所へ移動しても、設定はそのまま使われます。</p>
+<ul>
+<li>v1.0.1以前の設定ファイル(アプリと同じフォルダにあったもの)は、v1.0.2の初回起動時に自動でコピーして引き継ぎます(元のファイルは残ります)。</li>
+<li>別のPCへ設定を移すときは、上記フォルダの <code>atena_seal_settings.json</code> をコピーしてください。</li>
+<li>「宛名データ入れ」フォルダ(旧名「入力受注業務連絡票」。旧フォルダは読み込まれません)は、従来どおりアプリと同じ場所を基準にします。アプリを移動するときは、一緒に移動してください。</li>
+</ul>
+<h3>画面のテーマを変える</h3>
+<p>「テーマ」ボタンを押すと、名前と画面の簡易モックが並びます。選ぶと、読み込んだ内容を残したまますぐに切り替わります。テーマはミストブルー / ミッドナイトミスト / グラファイト琥珀 / 抹茶ミルク / さくらミルクの5種類です。印刷結果は変わりません。</p>
+<h3>5. 宛名印刷</h3>
+<p>出力ファイルの保存先を設定し、「宛名印刷」ボタンを押します。</p>
+<p>「用紙設定...」の「レイアウト種別」の右隣にある「出力様式」で選んだ形式(Word または PDF)のファイルが作成され、自動的に開きます。</p>
+<ul>
+<li><strong>Word(.docx)</strong>: 従来の出力です。.docx を開けるアプリ(WordやLibreOfficeなど)が必要です。</li>
+<li><strong>PDF(.pdf)</strong>: Word等のOfficeが入っていないPCでも、PDFビューア(Edge・Adobe Readerなど)があれば開いて印刷できます。PDFを印刷するときは、必ず「拡大/縮小なし(実際のサイズ)」で印刷してください。初めて使うときは、普通紙に試し刷りして位置を確認してください。</li>
+</ul>
+<h2>対応する受注業務連絡票</h2>
+<p>受注業務連絡票（OZ-151～156）の読み取りに対応しています。</p>
+<p>1つのExcelファイルに複数の記入済みシートがある場合、シートごとに別の宛名データとして扱います。</p>
+<p>宛名の判定では、受注業務連絡票の「送付先」の選択内容を使用します。</p>
+<p>入力内容に不整合がある場合は、一覧の「状態」にエラーが表示されます。</p>
+<h2>動作環境</h2>
+<p>Windows</p>
+<h2>開発者向け</h2>
+<h3>開発環境</h3>
+<ul>
+<li>Python 3.11</li>
+<li>PyInstaller</li>
+<li>openpyxl</li>
+<li>xlrd</li>
+<li>python-docx</li>
+<li>reportlab</li>
+<li>tkinterdnd2</li>
+<li>Pillow</li>
+</ul>
+<p><code>.pyw</code> を直接実行するときは、<code>usage_images.py</code>(「使い方」の説明画像)を同じフォルダに置いてください。</p>
+<h3>ビルド</h3>
+<p>このプロジェクトではGitHub Actionsを使用してWindows向けEXEを自動ビルドします。</p>
+<p>GitHub ActionsでPyInstallerを実行し、</p>
+<p><code>宛名印刷.exe</code></p>
+<p>を生成します。</p>
+<p><code>V1.1.3</code> や <code>v1.1.3</code> のようなタグを push すると、ビルドしたEXEが <code>atena-print-V1.1.3.exe</code> のようにタグ名つきの名前でReleasesに自動で添付されます。</p>
+<h2>更新履歴</h2>
+<ul>
+<li><strong>V1.1.3</strong>: テーマを「テーマ」ボタンから簡易モックを見て選ぶ形に変更。作業中の内容を残したまま、すぐに切り替わります。</li>
+<li><strong>V1.1.2</strong>: 画面のテーマを5種類追加。設定の保存を壊れにくくし、内部のプログラムを整理しました。</li>
+<li><strong>V1.1.1</strong>: ボタンの見た目とタスクバーのアイコンを調整しました。</li>
+<li><strong>V1.1.0</strong>: PDF出力を追加。画面の配色・ボタン・アイコン・「使い方」を刷新し、フォルダ名を「宛名データ入れ」に変更しました。</li>
+<li><strong>v1.0.2</strong>: 設定ファイルの保存場所を <code>%APPDATA%\宛名印刷\</code> に変更しました。旧版の設定は自動で引き継ぎます。</li>
+<li><strong>v1.0.1</strong>: 最初の公開版</li>
+</ul>
+<h2>ライセンス</h2>
+<p>本ソフトウェアは、MIT Licenseの下で公開しています。</p>
+<p>詳細は、リポジトリ内の <a href="https://github.com/kouichi-m-source/atena-print/blob/main/LICENSE">LICENSE</a> ファイルを参照してください。</p>
+<p>本ソフトウェアが利用する外部ライブラリについては、それぞれのライセンス条件に従います。
+詳細は <a href="https://github.com/kouichi-m-source/atena-print/blob/main/THIRD_PARTY_LICENSES.md">THIRD_PARTY_LICENSES.md</a> を参照してください。</p>
+<h2>作者</h2>
+<p>Kouichi.miyazaki</p>
+</section>
+</div>
+</body>
+</html>
